@@ -1,13 +1,17 @@
+# -Dist: write somewhere else, for example while the app runs from dist\.
+param([string]$Dist)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $DesktopDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoDir = Split-Path -Parent $DesktopDir
-$DistRoot = Join-Path $DesktopDir 'dist'
+$DistRoot = if ($Dist) { $Dist } else { Join-Path $DesktopDir 'dist' }
 $OutDir = Join-Path $DistRoot 'Handoffice-windows'
 $CoreDir = Join-Path $OutDir 'core'
 $ZipPath = Join-Path $DistRoot 'Handoffice-windows.zip'
 
+# Keep the builder's folder names out of the program.
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$HOME=~", '-Clink-arg=/PDBALTPATH:%_PDB%' -join [char]0x1f
 Push-Location $DesktopDir
 try {
     cargo build --release
@@ -15,6 +19,7 @@ try {
         throw "cargo build --release failed with exit code $LASTEXITCODE"
     }
 } finally {
+    Remove-Item Env:CARGO_ENCODED_RUSTFLAGS
     Pop-Location
 }
 

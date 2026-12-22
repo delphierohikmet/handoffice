@@ -47,8 +47,11 @@
   <div class="pitch">
     <p>{{pitch}}</p>
     <div class="status-box">
-      <p class="soon">{{soon}}</p>
-      <p class="when">{{platforms1}}<br>{{platforms2}}</p>
+      <div class="get">
+        <a class="soon" href="/download/Handoffice-windows.zip" download>{{soon}}</a>
+        <a class="soon ghost" href="https://github.com/delphierohikmet/handoffice">{{source}}</a>
+      </div>
+      <p class="when">{{platforms1}}</p>
     </div>
   </div>
 
@@ -187,7 +190,7 @@
   <section class="faq" id="faq">
     <h2>{{faq_title}}</h2>
     <div class="faq-list">
-      <details><summary>{{faq1_q}}</summary><p>{{faq1_a}}</p></details>
+      <details open><summary>{{faq1_q}}</summary><p>{{faq1_a}} <a href="https://nodejs.org/">{{node_link}}</a></p></details>
       <details><summary>{{faq2_q}}</summary><p>{{faq2_a}}</p></details>
       <details><summary>{{faq3_q}}</summary><p>{{faq3_a}}</p></details>
       <details><summary>{{faq4_q}}</summary><p>{{faq4_a}}</p></details>
@@ -202,8 +205,11 @@
   <div class="end-text">
     <h2>{{h1a}} <br>{{h1b}}</h2>
     <div class="end-status">
-      <p class="soon">{{soon}}</p>
-      <p class="end-note">{{end_note}}</p>
+      <div class="get">
+        <a class="soon" href="/download/Handoffice-windows.zip" download>{{soon}}</a>
+        <a class="soon ghost" href="https://github.com/delphierohikmet/handoffice">{{source}}</a>
+      </div>
+      <p class="when">{{platforms1}}</p>
     </div>
   </div>
   <p class="small">{{legal}} {{made_by}} <a href="https://zers.dev">zers.dev</a>.</p>

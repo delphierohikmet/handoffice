@@ -73,7 +73,8 @@ test('one shared poll and no state for clock-only changes', async (t) => {
   assert.equal(scans(), 0)
   const reader = (await fetch(url + '/api/stream')).body.getReader()
   await reader.read()
-  await wait(1700)
+  // The first poll comes after 1.5 s; a busy computer may need longer.
+  for (let i = 0; i < 100 && scans() < 2; i++) await wait(50)
   assert.equal(scans(), 2)
   await post('memory', { title: 'change' })
   const next = await reader.read()

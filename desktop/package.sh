@@ -16,7 +16,8 @@ OUT_DIR="$DIST_ROOT/Handoffice-$OS_NAME"
 CORE_DIR="$OUT_DIR/core"
 ZIP_PATH="$DIST_ROOT/Handoffice-$OS_NAME.zip"
 
-(cd "$DESKTOP_DIR" && cargo build --release)
+# Keep the builder's folder names out of the program.
+(cd "$DESKTOP_DIR" && CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --release)
 
 BIN_SOURCE="$DESKTOP_DIR/target/release/handoffice-desktop"
 if [[ ! -f "$BIN_SOURCE" ]]; then
