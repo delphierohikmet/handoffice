@@ -357,8 +357,18 @@ export function openHandoffFormDialog({ state, defaults = {}, onSubmit }) {
       el('label', { className: 'field-label', htmlFor: cwdId, textContent: t('Working folder path') }),
       cwdInput,
     ),
-    el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: doneId, textContent: t('What is done') }), doneInput),
-    el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: nextId, textContent: t('What is next') }), nextInput),
+    el(
+      'div',
+      { className: 'field' },
+      el('label', { className: 'field-label', htmlFor: doneId, textContent: t('What is done') }),
+      doneInput,
+    ),
+    el(
+      'div',
+      { className: 'field' },
+      el('label', { className: 'field-label', htmlFor: nextId, textContent: t('What is next') }),
+      nextInput,
+    ),
     el(
       'div',
       { className: 'field-row' },
@@ -557,14 +567,7 @@ function buildRepeatEditor(initial = null) {
   }
 }
 
-export function openTaskFormDialog({
-  state,
-  task = null,
-  defaults = {},
-  computerLabel = '',
-  onSubmitTask,
-  onSubmitSchedule = null,
-}) {
+export function openTaskFormDialog({ state, task = null, defaults = {}, computerLabel = '', onSubmitTask, onSubmitSchedule = null }) {
   const isEdit = Boolean(task)
   const owner = isOwner(state)
   const folders = Array.isArray(state?.folders) ? state.folders : []
@@ -772,15 +775,21 @@ export function openTaskFormDialog({
   const rulesControl = buildRuleInputs(Array.isArray(src.rules) ? src.rules : [])
   const repeatEditor = !isEdit && onSubmitSchedule ? buildRepeatEditor(null) : null
 
-  const handoffNotice =
-    src.handoffId
-      ? el(
+  const handoffNotice = src.handoffId
+    ? el(
+        'div',
+        { className: 'rules-stamp' },
+        el(
           'div',
-          { className: 'rules-stamp' },
-          el('div', { className: 'rules-stamp-header' }, el('span', { className: 'rules-stamp-title', textContent: t('Linked handoff {id}', { id: src.handoffId }) })),
-          el('p', { className: 'rules-stamp-note', textContent: t('Rules from this handoff are attached automatically when the task runs.') }),
-        )
-      : null
+          { className: 'rules-stamp-header' },
+          el('span', { className: 'rules-stamp-title', textContent: t('Linked handoff {id}', { id: src.handoffId }) }),
+        ),
+        el('p', {
+          className: 'rules-stamp-note',
+          textContent: t('Rules from this handoff are attached automatically when the task runs.'),
+        }),
+      )
+    : null
 
   const moreDetails = el(
     'details',
@@ -809,8 +818,18 @@ export function openTaskFormDialog({
       el(
         'div',
         { className: 'field-row' },
-        el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: priorityId, textContent: t('Priority') }), prioritySelect),
-        el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: reviewerId, textContent: t('Second look by') }), reviewerSelect),
+        el(
+          'div',
+          { className: 'field' },
+          el('label', { className: 'field-label', htmlFor: priorityId, textContent: t('Priority') }),
+          prioritySelect,
+        ),
+        el(
+          'div',
+          { className: 'field' },
+          el('label', { className: 'field-label', htmlFor: reviewerId, textContent: t('Second look by') }),
+          reviewerSelect,
+        ),
       ),
       owner
         ? el(
@@ -839,8 +858,18 @@ export function openTaskFormDialog({
       el(
         'div',
         { className: 'field-row' },
-        el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: retriesId, textContent: t('Retries on failed check (0–3)') }), retriesInput),
-        el('div', { className: 'field' }, el('span', { className: 'field-label', textContent: t('Isolation') }), el('label', { className: 'check-inline' }, isolateCheck, el('span', { textContent: t('Work in a separate copy') }))),
+        el(
+          'div',
+          { className: 'field' },
+          el('label', { className: 'field-label', htmlFor: retriesId, textContent: t('Retries on failed check (0–3)') }),
+          retriesInput,
+        ),
+        el(
+          'div',
+          { className: 'field' },
+          el('span', { className: 'field-label', textContent: t('Isolation') }),
+          el('label', { className: 'check-inline' }, isolateCheck, el('span', { textContent: t('Work in a separate copy') })),
+        ),
       ),
       owner
         ? el(
@@ -872,16 +901,36 @@ export function openTaskFormDialog({
     runnableVendors.length === 0
       ? el('div', { className: 'form-error', role: 'note', textContent: t('No runnable agent CLI was found on this computer.') })
       : null,
-    el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: promptId, textContent: t('What to do') }), promptInput),
+    el(
+      'div',
+      { className: 'field' },
+      el('label', { className: 'field-label', htmlFor: promptId, textContent: t('What to do') }),
+      promptInput,
+    ),
     el(
       'div',
       { className: 'field-row' },
       folderSelect
-        ? el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: folderPickId, textContent: t('Folder') }), folderSelect)
+        ? el(
+            'div',
+            { className: 'field' },
+            el('label', { className: 'field-label', htmlFor: folderPickId, textContent: t('Folder') }),
+            folderSelect,
+          )
         : null,
-      el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: vendorId, textContent: t('Agent') }), vendorSelect),
+      el(
+        'div',
+        { className: 'field' },
+        el('label', { className: 'field-label', htmlFor: vendorId, textContent: t('Agent') }),
+        vendorSelect,
+      ),
     ),
-    el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: cwdId, textContent: t('Working folder path') }), cwdInput),
+    el(
+      'div',
+      { className: 'field' },
+      el('label', { className: 'field-label', htmlFor: cwdId, textContent: t('Working folder path') }),
+      cwdInput,
+    ),
     moreDetails,
   )
 
@@ -960,7 +1009,11 @@ export function openTaskFormDialog({
   )
   const startBtn = isEdit
     ? null
-    : el('button', { type: 'button', className: 'btn btn-primary', disabled: runnableVendors.length === 0, onClick: () => submitWith(true) }, t('Start'))
+    : el(
+        'button',
+        { type: 'button', className: 'btn btn-primary', disabled: runnableVendors.length === 0, onClick: () => submitWith(true) },
+        t('Start'),
+      )
 
   function setButtonsDisabled(flag) {
     saveLaterBtn.disabled = flag || runnableVendors.length === 0
@@ -1059,38 +1112,83 @@ export function openScheduleFormDialog({ state, schedule = null, computerLabel =
   const enabledCheck = el('input', { id: enabledId, type: 'checkbox', checked: schedule ? schedule.enabled !== false : true })
   const checkInput = owner ? el('input', { id: checkId, type: 'text', className: 'field-input mono', value: tpl.check || '' }) : null
   const protectInput = owner
-    ? el('textarea', { id: protectId, className: 'field-textarea mono', rows: 2, value: Array.isArray(tpl.protect) ? tpl.protect.join('\n') : '' })
+    ? el('textarea', {
+        id: protectId,
+        className: 'field-textarea mono',
+        rows: 2,
+        value: Array.isArray(tpl.protect) ? tpl.protect.join('\n') : '',
+      })
     : null
   const rulesControl = buildRuleInputs(Array.isArray(tpl.rules) ? tpl.rules : [])
 
   const formId = nextDialogId('sc-form')
-  const submitBtn = el('button', { type: 'submit', form: formId, className: 'btn btn-primary' }, isEdit ? t('Save schedule') : t('Create schedule'))
+  const submitBtn = el(
+    'button',
+    { type: 'submit', form: formId, className: 'btn btn-primary' },
+    isEdit ? t('Save schedule') : t('Create schedule'),
+  )
   const cancelBtn = el('button', { type: 'button', className: 'btn btn-quiet', onClick: () => handle.close() }, t('Cancel'))
 
   const form = el(
     'form',
     { id: formId, className: 'stack-form', noValidate: true },
     computerLabel
-      ? el('div', { className: 'target-banner' }, svgIcon('computer', 14), el('span', { textContent: t('Target computer: {name}', { name: computerLabel }) }))
+      ? el(
+          'div',
+          { className: 'target-banner' },
+          svgIcon('computer', 14),
+          el('span', { textContent: t('Target computer: {name}', { name: computerLabel }) }),
+        )
       : null,
     errorBox.node,
     el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: titleId, textContent: t('Title') }), titleInput),
-    el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: promptId, textContent: t('What to do') }), promptInput),
+    el(
+      'div',
+      { className: 'field' },
+      el('label', { className: 'field-label', htmlFor: promptId, textContent: t('What to do') }),
+      promptInput,
+    ),
     el(
       'div',
       { className: 'field-row' },
-      el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: cwdId, textContent: t('Working folder path') }), cwdInput),
-      el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: vendorId, textContent: t('Agent') }), vendorSelect),
+      el(
+        'div',
+        { className: 'field' },
+        el('label', { className: 'field-label', htmlFor: cwdId, textContent: t('Working folder path') }),
+        cwdInput,
+      ),
+      el(
+        'div',
+        { className: 'field' },
+        el('label', { className: 'field-label', htmlFor: vendorId, textContent: t('Agent') }),
+        vendorSelect,
+      ),
     ),
     repeatEditor.node,
     el('label', { className: 'check-inline' }, enabledCheck, el('span', { textContent: t('Schedule enabled') })),
     owner
-      ? el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: checkId, textContent: t('Check command') }), checkInput)
+      ? el(
+          'div',
+          { className: 'field' },
+          el('label', { className: 'field-label', htmlFor: checkId, textContent: t('Check command') }),
+          checkInput,
+        )
       : null,
     owner
-      ? el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: protectId, textContent: t('Protected files') }), protectInput)
+      ? el(
+          'div',
+          { className: 'field' },
+          el('label', { className: 'field-label', htmlFor: protectId, textContent: t('Protected files') }),
+          protectInput,
+        )
       : null,
-    el('div', { className: 'field' }, el('span', { className: 'field-label', textContent: t('Rules') }), rulesControl.listEl, el('div', { className: 'rule-inputs-actions' }, rulesControl.addBtn)),
+    el(
+      'div',
+      { className: 'field' },
+      el('span', { className: 'field-label', textContent: t('Rules') }),
+      rulesControl.listEl,
+      el('div', { className: 'rule-inputs-actions' }, rulesControl.addBtn),
+    ),
   )
 
   let submitting = false
@@ -1192,11 +1290,19 @@ export function openReleaseRuleDialog({ handoff, rule, onSubmit }) {
     ),
     el('p', {
       className: 'dialog-note',
-      textContent: t('Releasing this rule records your reason on {id} and any open or accepted follow-up handoffs. The rule stops travelling to future handoffs.', {
-        id: handoff.id,
-      }),
+      textContent: t(
+        'Releasing this rule records your reason on {id} and any open or accepted follow-up handoffs. The rule stops travelling to future handoffs.',
+        {
+          id: handoff.id,
+        },
+      ),
     }),
-    el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: reasonId, textContent: t('Reason (required)') }), reasonInput),
+    el(
+      'div',
+      { className: 'field' },
+      el('label', { className: 'field-label', htmlFor: reasonId, textContent: t('Reason (required)') }),
+      reasonInput,
+    ),
   )
 
   let submitting = false
@@ -1257,7 +1363,11 @@ export function openTextActionDialog({
     ? el('textarea', { id: fieldId, className: 'field-textarea', rows: 4, placeholder, required })
     : el('input', { id: fieldId, type: 'text', className: 'field-input', placeholder, required })
 
-  const submitBtn = el('button', { type: 'submit', form: formId, className: danger ? 'btn btn-danger' : 'btn btn-primary' }, finalSubmitLabel)
+  const submitBtn = el(
+    'button',
+    { type: 'submit', form: formId, className: danger ? 'btn btn-danger' : 'btn btn-primary' },
+    finalSubmitLabel,
+  )
   const cancelBtn = el('button', { type: 'button', className: 'btn btn-quiet', onClick: () => handle.close() }, t('Cancel'))
 
   const form = el(
@@ -1386,7 +1496,11 @@ export function openInviteLinkDialog({ title, subtitle = '', link, note = '', on
 }
 
 export function openPairDialog({ getPairInfo, onAnnounce }) {
-  const content = el('div', { className: 'stack-form' }, el('p', { className: 'dialog-note', textContent: t('Checking local pairing status…') }))
+  const content = el(
+    'div',
+    { className: 'stack-form' },
+    el('p', { className: 'dialog-note', textContent: t('Checking local pairing status…') }),
+  )
   const closeBtn = el('button', { type: 'button', className: 'btn btn-quiet', onClick: () => handle.close() }, t('Close'))
 
   const handle = openDialog({
@@ -1442,7 +1556,9 @@ export function openPairDialog({ getPairInfo, onAnnounce }) {
     .catch((error) => {
       if (!content.isConnected) return
       clear(content)
-      content.append(el('div', { className: 'form-error', role: 'alert', textContent: tError(error?.message || 'Could not load pairing details.') }))
+      content.append(
+        el('div', { className: 'form-error', role: 'alert', textContent: tError(error?.message || 'Could not load pairing details.') }),
+      )
     })
 
   return handle

@@ -427,7 +427,13 @@ export function withPreservedState(scrollTargets, scopeRoot, renderFn) {
 
   const active = typeof document !== 'undefined' ? document.activeElement : null
   let focusKey = null
-  if (typeof HTMLElement !== 'undefined' && active instanceof HTMLElement && scopeRoot && scopeRoot.contains(active) && active.dataset.focusKey) {
+  if (
+    typeof HTMLElement !== 'undefined' &&
+    active instanceof HTMLElement &&
+    scopeRoot &&
+    scopeRoot.contains(active) &&
+    active.dataset.focusKey
+  ) {
     focusKey = active.dataset.focusKey
   }
 

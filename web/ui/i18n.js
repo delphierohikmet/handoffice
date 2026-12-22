@@ -1,6 +1,51 @@
 const LANG_STORAGE_KEY = 'handoffice.lang'
 
 export const SERVER_MESSAGES = [
+  'Agent unavailable',
+  'Already accepted',
+  'Cannot connect this computer to itself',
+  'Commit or move your local changes first.',
+  'Computer unavailable',
+  'Document not found',
+  'Expected HTTP(S) notification URL',
+  'Expected an absolute folder path',
+  'Expected maxParallel between 1 and 8',
+  'Finish the current Git operation first.',
+  'Folder not watched',
+  'Force approval required',
+  'Handoff already closed',
+  'Invalid computer invite link',
+  'Invalid computer name',
+  'Invalid date range',
+  'Invalid interval',
+  'Invalid model',
+  'Invalid price',
+  'Invalid repeat',
+  'Invalid role',
+  'Job capacity reached',
+  'Job is not running',
+  'Job not found',
+  'Member required',
+  'Move untracked or ignored files out of the way first.',
+  'No completed work to approve',
+  'No merge to undo.',
+  'Owner required to change this task',
+  'Person not found',
+  'Plugin not found',
+  'Question already closed',
+  'Rule not found',
+  'Switch to a branch before starting this task.',
+  'Task already done',
+  'Task already started',
+  'Task commit changed after review.',
+  'Task files changed after review.',
+  'Task worktree is missing.',
+  'Task is in use',
+  'The agent changed the task branch.',
+  'The second look failed.',
+  'Unknown computer',
+  'Unknown folder',
+  'Unknown recipient',
   'The demo does not run real agents.',
   'Expected application/json',
   'Body too large',
@@ -102,7 +147,9 @@ function resolveLanguage(pref, available) {
 
 function interpolate(text, vars) {
   if (!vars || typeof vars !== 'object') return text
-  return text.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) => (Object.hasOwn(vars, name) && vars[name] !== undefined ? String(vars[name]) : match))
+  return text.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name) =>
+    Object.hasOwn(vars, name) && vars[name] !== undefined ? String(vars[name]) : match,
+  )
 }
 
 async function defaultLoader(code) {

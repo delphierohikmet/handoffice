@@ -115,31 +115,25 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
   const busyCards = new Set()
   const busyJobs = new Set()
 
-  const statusSelect = el(
-    'select',
-    {
-      className: 'field-select filter-select',
-      'aria-label': t('Filter by status'),
-      onChange: () => {
-        statusFilter = statusSelect.value
-        lastRenderKey = ''
-        render()
-      },
+  const statusSelect = el('select', {
+    className: 'field-select filter-select',
+    'aria-label': t('Filter by status'),
+    onChange: () => {
+      statusFilter = statusSelect.value
+      lastRenderKey = ''
+      render()
     },
-  )
+  })
 
-  const projectSelect = el(
-    'select',
-    {
-      className: 'field-select filter-select',
-      'aria-label': t('Filter by project'),
-      onChange: () => {
-        projectFilter = projectSelect.value
-        lastRenderKey = ''
-        render()
-      },
+  const projectSelect = el('select', {
+    className: 'field-select filter-select',
+    'aria-label': t('Filter by project'),
+    onChange: () => {
+      projectFilter = projectSelect.value
+      lastRenderKey = ''
+      render()
     },
-  )
+  })
 
   const newBtn = el(
     'button',
@@ -351,7 +345,9 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     const isTampered = rule.tampered === true
     const writable = canWrite(state)
 
-    const metaParts = [carryCount > 0 ? tn('Carried through {n} handoff', 'Carried through {n} handoffs', carryCount) : t('New on this card')]
+    const metaParts = [
+      carryCount > 0 ? tn('Carried through {n} handoff', 'Carried through {n} handoffs', carryCount) : t('New on this card'),
+    ]
     if (rule.addedBy) metaParts.push(t('Added by {name}', { name: rule.addedBy }))
     if (Number.isFinite(rule.addedAt)) metaParts.push(formatDateTime(rule.addedAt))
 
@@ -439,7 +435,9 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
         { className: 'handoff-head-meta' },
         el('span', { className: `handoff-status status-${h.status}`, textContent: handoffStatusLabel(h.status) }),
         project ? el('span', { className: 'handoff-project', textContent: project }) : null,
-        chainLength > 1 ? el('span', { className: 'handoff-step tabular', textContent: t('{i} of {n}', { i: stepIndex + 1, n: chainLength }) }) : null,
+        chainLength > 1
+          ? el('span', { className: 'handoff-step tabular', textContent: t('{i} of {n}', { i: stepIndex + 1, n: chainLength }) })
+          : null,
         el('span', { className: 'handoff-time tabular', textContent: formatRelative(h.createdAt, state.now) }),
         el('span', { className: 'handoff-id mono', textContent: h.id }),
       ),
@@ -456,7 +454,9 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
               el('span', { className: 'rules-stamp-title', textContent: t('Rules') }),
               el('span', {
                 className: 'rules-stamp-count tabular',
-                textContent: rules.some((r) => r.tampered) ? t('Checksum mismatch') : t('{n} active', { n: rules.filter((r) => !r.released).length }),
+                textContent: rules.some((r) => r.tampered)
+                  ? t('Checksum mismatch')
+                  : t('{n} active', { n: rules.filter((r) => !r.released).length }),
               }),
             ),
             el('ul', { className: 'rules-list' }, ...rules.map((rule) => renderRuleItem(h, rule, byId))),
@@ -466,22 +466,42 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     const details = el('div', { className: 'handoff-details' })
     if (h.done && h.done.trim()) {
       details.appendChild(
-        el('div', { className: 'handoff-field' }, el('h4', { className: 'handoff-field-label', textContent: t('Done') }), el('p', { className: 'handoff-field-text', textContent: h.done })),
+        el(
+          'div',
+          { className: 'handoff-field' },
+          el('h4', { className: 'handoff-field-label', textContent: t('Done') }),
+          el('p', { className: 'handoff-field-text', textContent: h.done }),
+        ),
       )
     }
     if (h.next && h.next.trim()) {
       details.appendChild(
-        el('div', { className: 'handoff-field' }, el('h4', { className: 'handoff-field-label', textContent: t('Next') }), el('p', { className: 'handoff-field-text', textContent: h.next })),
+        el(
+          'div',
+          { className: 'handoff-field' },
+          el('h4', { className: 'handoff-field-label', textContent: t('Next') }),
+          el('p', { className: 'handoff-field-text', textContent: h.next }),
+        ),
       )
     }
     if (Array.isArray(h.decisions) && h.decisions.length > 0) {
       details.appendChild(
-        el('div', { className: 'handoff-field' }, el('h4', { className: 'handoff-field-label', textContent: t('Decisions') }), el('ul', { className: 'plain-list' }, ...h.decisions.map((d) => el('li', { textContent: d })))),
+        el(
+          'div',
+          { className: 'handoff-field' },
+          el('h4', { className: 'handoff-field-label', textContent: t('Decisions') }),
+          el('ul', { className: 'plain-list' }, ...h.decisions.map((d) => el('li', { textContent: d }))),
+        ),
       )
     }
     if (Array.isArray(h.files) && h.files.length > 0) {
       details.appendChild(
-        el('div', { className: 'handoff-field' }, el('h4', { className: 'handoff-field-label', textContent: t('Files') }), el('ul', { className: 'plain-list mono' }, ...h.files.map((f) => el('li', { textContent: f })))),
+        el(
+          'div',
+          { className: 'handoff-field' },
+          el('h4', { className: 'handoff-field-label', textContent: t('Files') }),
+          el('ul', { className: 'plain-list mono' }, ...h.files.map((f) => el('li', { textContent: f }))),
+        ),
       )
     }
     if (h.result && h.result.trim()) {
@@ -717,7 +737,9 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
             el('h2', { className: 'empty-title', textContent: t('No handoffs yet') }),
             el('p', {
               className: 'empty-text',
-              textContent: t('Create a handoff to pass context, files, and locked rules from one agent to another. Rules stay word for word until a human releases them.'),
+              textContent: t(
+                'Create a handoff to pass context, files, and locked rules from one agent to another. Rules stay word for word until a human releases them.',
+              ),
             }),
             writable
               ? el(

@@ -58,9 +58,18 @@ function groupAgents(agents) {
 function railFingerprint(state, selectedAgentId) {
   if (!state) return 'empty'
   const parts = (state.agents || []).map((a) =>
-    [a.id, a.status, a.name, a.role, a.project, a.now, a.task, a.computer || '', a.lastAt, Math.floor((state.now - (a.lastAt || state.now)) / 30000)].join(
-      '|',
-    ),
+    [
+      a.id,
+      a.status,
+      a.name,
+      a.role,
+      a.project,
+      a.now,
+      a.task,
+      a.computer || '',
+      a.lastAt,
+      Math.floor((state.now - (a.lastAt || state.now)) / 30000),
+    ].join('|'),
   )
   return `${selectedAgentId || ''}\n${parts.join('\n')}`
 }
@@ -69,7 +78,9 @@ function panelFingerprint(state, agent, changesState) {
   if (!agent) return 'none'
   const lastStep = agent.steps && agent.steps.length ? agent.steps[agent.steps.length - 1] : null
   const related = (state.handoffs || []).filter((h) => h.fromAgentId === agent.id || (agent.cwd && h.cwd === agent.cwd))
-  const openQs = (state.questions || []).filter((q) => q.status === 'open' && q.vendor === agent.vendor && (!agent.cwd || q.cwd === agent.cwd))
+  const openQs = (state.questions || []).filter(
+    (q) => q.status === 'open' && q.vendor === agent.vendor && (!agent.cwd || q.cwd === agent.cwd),
+  )
   return JSON.stringify([
     state?.me?.role,
     agent.id,
@@ -423,7 +434,9 @@ export function createOfficeView({
             { className: 'panel-section' },
             el('h3', { className: 'panel-section-title', textContent: t('Task') }),
             agent.task ? el('p', { className: 'panel-text', textContent: agent.task }) : null,
-            agent.now && agent.now !== agent.task ? el('p', { className: 'panel-subtext', textContent: t('Now: {text}', { text: agent.now }) }) : null,
+            agent.now && agent.now !== agent.task
+              ? el('p', { className: 'panel-subtext', textContent: t('Now: {text}', { text: agent.now }) })
+              : null,
           ),
         )
       }
@@ -596,7 +609,12 @@ export function createOfficeView({
           ),
         )
         panelBody.appendChild(
-          el('section', { className: 'panel-section' }, el('h3', { className: 'panel-section-title', textContent: t('Live steps') }), stepList),
+          el(
+            'section',
+            { className: 'panel-section' },
+            el('h3', { className: 'panel-section-title', textContent: t('Live steps') }),
+            stepList,
+          ),
         )
       }
 
@@ -604,7 +622,12 @@ export function createOfficeView({
       if (agent.report && agent.report.trim()) {
         const reportBox = el('div', { className: 'md-content' }, renderMarkdown(agent.report))
         panelBody.appendChild(
-          el('section', { className: 'panel-section' }, el('h3', { className: 'panel-section-title', textContent: t('Report') }), reportBox),
+          el(
+            'section',
+            { className: 'panel-section' },
+            el('h3', { className: 'panel-section-title', textContent: t('Report') }),
+            reportBox,
+          ),
         )
       }
     })

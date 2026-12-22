@@ -111,7 +111,12 @@ function formatRepeat(repeat) {
   }
   if (repeat.kind === 'weekly') {
     const names = [t('Sun'), t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat')]
-    const days = Array.isArray(repeat.days) ? repeat.days.map((d) => names[d] || '').filter(Boolean).join(', ') : ''
+    const days = Array.isArray(repeat.days)
+      ? repeat.days
+          .map((d) => names[d] || '')
+          .filter(Boolean)
+          .join(', ')
+      : ''
     return t('Weekly ({days}) at {time}', { days: days || t('Mon'), time: repeat.time || '09:00' })
   }
   return ''
@@ -182,8 +187,18 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
     'aria-label': t('Message this agent'),
     dataset: { focusKey: 'task-say-input' },
   })
-  const detailSayLaterBtn = el('button', { type: 'button', className: 'btn btn-secondary btn-sm' }, svgIcon('send', 14), t('Send when this step ends'))
-  const detailSayNowBtn = el('button', { type: 'button', className: 'btn btn-primary btn-sm' }, svgIcon('send', 14), t('Interrupt and send now'))
+  const detailSayLaterBtn = el(
+    'button',
+    { type: 'button', className: 'btn btn-secondary btn-sm' },
+    svgIcon('send', 14),
+    t('Send when this step ends'),
+  )
+  const detailSayNowBtn = el(
+    'button',
+    { type: 'button', className: 'btn btn-primary btn-sm' },
+    svgIcon('send', 14),
+    t('Interrupt and send now'),
+  )
   const detailSayForm = el(
     'div',
     { className: 'task-composer' },
@@ -589,7 +604,7 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
           dataset: { focusKey: `tk-open:${task.id}` },
           onClick: () => onNavigate(`#tasks/${encodeURIComponent(task.id)}`),
         },
-        t('Open'),
+        t('Open task'),
       ),
     )
 
@@ -705,7 +720,9 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
             )
           : null,
       ),
-      depNames.length > 0 ? el('div', { className: 'task-card-dep', textContent: t('After: {deps}', { deps: depNames.join(', ') }) }) : null,
+      depNames.length > 0
+        ? el('div', { className: 'task-card-dep', textContent: t('After: {deps}', { deps: depNames.join(', ') }) })
+        : null,
       task.reason ? el('p', { className: 'task-card-reason', textContent: task.reason }) : null,
       err ? el('div', { className: 'form-error', role: 'alert', textContent: tError(err) }) : null,
       actions,
@@ -1271,7 +1288,11 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
           'section',
           { className: 'task-section rules-stamp', 'aria-label': t('Rules') },
           el('div', { className: 'rules-stamp-header' }, el('span', { className: 'rules-stamp-title', textContent: t('Rules') })),
-          el('ul', { className: 'rules-list' }, ...task.rules.map((r) => el('li', { className: 'rule-item' }, el('p', { className: 'rule-text', textContent: r })))),
+          el(
+            'ul',
+            { className: 'rules-list' },
+            ...task.rules.map((r) => el('li', { className: 'rule-item' }, el('p', { className: 'rule-text', textContent: r }))),
+          ),
         ),
       )
     }
@@ -1341,17 +1362,14 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
             'div',
             { className: 'section-header' },
             el('h2', { className: 'section-title', textContent: t('Check result') }),
-            el(
-              'span',
-              {
-                className: `check-badge ${task.checkRun.ok ? 'is-ok' : 'is-fail'}`,
-                textContent: task.checkRun.ok
-                  ? t('Passed')
-                  : task.checkRun.code !== null && task.checkRun.code !== undefined
-                    ? t('Failed (exit {code})', { code: task.checkRun.code })
-                    : t('Failed'),
-              },
-            ),
+            el('span', {
+              className: `check-badge ${task.checkRun.ok ? 'is-ok' : 'is-fail'}`,
+              textContent: task.checkRun.ok
+                ? t('Passed')
+                : task.checkRun.code !== null && task.checkRun.code !== undefined
+                  ? t('Failed (exit {code})', { code: task.checkRun.code })
+                  : t('Failed'),
+            }),
           ),
           task.checkRun.output ? el('pre', { className: 'check-output mono', textContent: task.checkRun.output }) : null,
         ),

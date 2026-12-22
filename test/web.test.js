@@ -134,9 +134,16 @@ function unescapeJsString(raw, quote) {
 
 function collectTranslationKeys() {
   const keys = new Set(SERVER_MESSAGES)
-  const files = [join(webRoot, 'app.js'), ...readdirSync(join(webRoot, 'ui')).filter((f) => f.endsWith('.js')).map((f) => join(webRoot, 'ui', f))]
+  const files = [
+    join(webRoot, 'app.js'),
+    join(webRoot, 'replay.js'),
+    join(webRoot, 'scene', 'scene.js'),
+    ...readdirSync(join(webRoot, 'ui'))
+      .filter((f) => f.endsWith('.js'))
+      .map((f) => join(webRoot, 'ui', f)),
+  ]
 
-  const tCall = /\bt\(\s*(['"])((?:\\.|(?!\1).)*)\1/g
+  const tCall = /\b(?:t|say)\(\s*(['"])((?:\\.|(?!\1).)*)\1/g
   const tnCall = /\btn\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*,\s*(['"])((?:\\.|(?!\3).)*)\3/g
 
   for (const file of files) {
@@ -168,7 +175,9 @@ test('Turkish translation covers every key with no unused keys and matching plac
   const used = collectTranslationKeys()
 
   const missing = [...used].filter((k) => !Object.hasOwn(tr, k)).sort()
-  const unused = Object.keys(tr).filter((k) => !used.has(k)).sort()
+  const unused = Object.keys(tr)
+    .filter((k) => !used.has(k))
+    .sort()
   assert.deepEqual(missing, [], `Missing keys in tr.json: ${missing.join(', ')}`)
   assert.deepEqual(unused, [], `Unused keys in tr.json: ${unused.join(', ')}`)
 
@@ -300,7 +309,12 @@ test('bucketTasks, collectNeedsYou, roles, cost formatting, and plugin vendor fa
 })
 
 test('web UI never uses innerHTML', () => {
-  const files = [join(webRoot, 'app.js'), ...readdirSync(join(webRoot, 'ui')).filter((f) => f.endsWith('.js')).map((f) => join(webRoot, 'ui', f))]
+  const files = [
+    join(webRoot, 'app.js'),
+    ...readdirSync(join(webRoot, 'ui'))
+      .filter((f) => f.endsWith('.js'))
+      .map((f) => join(webRoot, 'ui', f)),
+  ]
   for (const file of files) {
     const src = readFileSync(file, 'utf8')
     assert.ok(!/\.innerHTML\s*=/.test(src), `innerHTML found in ${file}`)

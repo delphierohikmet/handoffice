@@ -241,13 +241,40 @@ export function createSettingsView({
         },
       },
       fb.node,
-      el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'set-name', textContent: t('Computer name') }), nameInput),
-      el('div', { className: 'field-row' }, el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'set-lang', textContent: t('Language') }), langSelect), el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'set-theme', textContent: t('Theme') }), themeSelect)),
-      el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'set-parallel', textContent: t('Parallel runs (1–8)') }), parallelInput),
+      el(
+        'div',
+        { className: 'field' },
+        el('label', { className: 'field-label', htmlFor: 'set-name', textContent: t('Computer name') }),
+        nameInput,
+      ),
+      el(
+        'div',
+        { className: 'field-row' },
+        el(
+          'div',
+          { className: 'field' },
+          el('label', { className: 'field-label', htmlFor: 'set-lang', textContent: t('Language') }),
+          langSelect,
+        ),
+        el(
+          'div',
+          { className: 'field' },
+          el('label', { className: 'field-label', htmlFor: 'set-theme', textContent: t('Theme') }),
+          themeSelect,
+        ),
+      ),
+      el(
+        'div',
+        { className: 'field' },
+        el('label', { className: 'field-label', htmlFor: 'set-parallel', textContent: t('Parallel runs (1–8)') }),
+        parallelInput,
+      ),
       el('div', { className: 'inline-actions' }, saveBtn),
     )
 
-    paneEl.appendChild(el('section', { className: 'settings-card' }, el('h2', { className: 'settings-card-title', textContent: t('General') }), form))
+    paneEl.appendChild(
+      el('section', { className: 'settings-card' }, el('h2', { className: 'settings-card-title', textContent: t('General') }), form),
+    )
   }
 
   function renderProjects() {
@@ -257,8 +284,18 @@ export function createSettingsView({
 
     const entries = Object.entries(projects)
     const rows = entries.map(([cwd, cfg]) => {
-      const setupInput = el('input', { type: 'text', className: 'field-input mono', value: cfg?.setup || '', placeholder: t('e.g. npm install') })
-      const checkInput = el('input', { type: 'text', className: 'field-input mono', value: cfg?.check || '', placeholder: t('e.g. npm test') })
+      const setupInput = el('input', {
+        type: 'text',
+        className: 'field-input mono',
+        value: cfg?.setup || '',
+        placeholder: t('e.g. npm install'),
+      })
+      const checkInput = el('input', {
+        type: 'text',
+        className: 'field-input mono',
+        value: cfg?.check || '',
+        placeholder: t('e.g. npm test'),
+      })
       const protectInput = el('textarea', {
         className: 'field-textarea mono',
         rows: 2,
@@ -374,9 +411,27 @@ export function createSettingsView({
     const fb = makeFeedback()
     const prices = { ...(settingsData?.prices || {}) }
     const rows = Object.entries(prices).map(([model, vals]) => {
-      const inputField = el('input', { type: 'number', step: 'any', min: '0', className: 'field-input tabular', value: String(vals?.input ?? 0) })
-      const cachedField = el('input', { type: 'number', step: 'any', min: '0', className: 'field-input tabular', value: String(vals?.cached ?? 0) })
-      const outputField = el('input', { type: 'number', step: 'any', min: '0', className: 'field-input tabular', value: String(vals?.output ?? 0) })
+      const inputField = el('input', {
+        type: 'number',
+        step: 'any',
+        min: '0',
+        className: 'field-input tabular',
+        value: String(vals?.input ?? 0),
+      })
+      const cachedField = el('input', {
+        type: 'number',
+        step: 'any',
+        min: '0',
+        className: 'field-input tabular',
+        value: String(vals?.cached ?? 0),
+      })
+      const outputField = el('input', {
+        type: 'number',
+        step: 'any',
+        min: '0',
+        className: 'field-input tabular',
+        value: String(vals?.output ?? 0),
+      })
       return { model, inputField, cachedField, outputField }
     })
 
@@ -560,7 +615,12 @@ export function createSettingsView({
         },
       },
       fb.node,
-      el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'set-notify-url', textContent: t('Notification address') }), urlInput),
+      el(
+        'div',
+        { className: 'field' },
+        el('label', { className: 'field-label', htmlFor: 'set-notify-url', textContent: t('Notification address') }),
+        urlInput,
+      ),
       el('p', { className: 'field-help', textContent: t('Compatible with ntfy-style HTTP endpoints. Leave blank to turn off.') }),
       el(
         'div',
@@ -582,7 +642,9 @@ export function createSettingsView({
       el('div', { className: 'inline-actions' }, saveBtn),
     )
 
-    paneEl.appendChild(el('section', { className: 'settings-card' }, el('h2', { className: 'settings-card-title', textContent: t('Notifications') }), form))
+    paneEl.appendChild(
+      el('section', { className: 'settings-card' }, el('h2', { className: 'settings-card-title', textContent: t('Notifications') }), form),
+    )
   }
 
   function renderPeople() {
@@ -622,13 +684,10 @@ export function createSettingsView({
               'div',
               { className: 'settings-person-main' },
               el('span', { className: 'settings-person-name', textContent: person.name || person.id }),
-              el(
-                'span',
-                {
-                  className: 'settings-person-meta tabular',
-                  textContent: person.lastSeenAt ? t('Last seen {time}', { time: formatDateTime(person.lastSeenAt) }) : t('Never connected'),
-                },
-              ),
+              el('span', {
+                className: 'settings-person-meta tabular',
+                textContent: person.lastSeenAt ? t('Last seen {time}', { time: formatDateTime(person.lastSeenAt) }) : t('Never connected'),
+              }),
             ),
             el(
               'div',
@@ -768,27 +827,18 @@ export function createSettingsView({
             el(
               'div',
               { className: 'settings-person-main' },
-              el(
-                'span',
-                { className: 'settings-person-name' },
-                svgIcon('computer', 14),
-                ' ',
-                comp.name || comp.id,
-              ),
-              el(
-                'span',
-                {
-                  className: 'settings-person-meta tabular',
-                  textContent: [
-                    computerStatusLabel(comp.status),
-                    roleLabel(comp.role),
-                    comp.version ? `v${comp.version}` : '',
-                    comp.lastSeenAt ? formatDateTime(comp.lastSeenAt) : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                },
-              ),
+              el('span', { className: 'settings-person-name' }, svgIcon('computer', 14), ' ', comp.name || comp.id),
+              el('span', {
+                className: 'settings-person-meta tabular',
+                textContent: [
+                  computerStatusLabel(comp.status),
+                  roleLabel(comp.role),
+                  comp.version ? `v${comp.version}` : '',
+                  comp.lastSeenAt ? formatDateTime(comp.lastSeenAt) : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }),
             ),
             el(
               'button',
@@ -880,16 +930,16 @@ export function createSettingsView({
             el(
               'div',
               { className: 'settings-person-main' },
-              el('span', { className: 'settings-person-name', textContent: `${pl.title || pl.name}${pl.version ? ` v${pl.version}` : ''}` }),
-              el(
-                'span',
-                {
-                  className: 'settings-person-meta',
-                  textContent: [pl.name, pl.enabled ? t('Enabled') : t('Disabled'), pl.changed ? t('Files changed since enabling') : '']
-                    .filter(Boolean)
-                    .join(' · '),
-                },
-              ),
+              el('span', {
+                className: 'settings-person-name',
+                textContent: `${pl.title || pl.name}${pl.version ? ` v${pl.version}` : ''}`,
+              }),
+              el('span', {
+                className: 'settings-person-meta',
+                textContent: [pl.name, pl.enabled ? t('Enabled') : t('Disabled'), pl.changed ? t('Files changed since enabling') : '']
+                  .filter(Boolean)
+                  .join(' · '),
+              }),
               pl.error ? el('div', { className: 'form-error', role: 'alert', textContent: pl.error }) : null,
             ),
             el(
@@ -954,10 +1004,16 @@ export function createSettingsView({
         el(
           'div',
           { className: 'rules-stamp plugin-warning', role: 'note' },
-          el('div', { className: 'rules-stamp-header' }, el('span', { className: 'rules-stamp-title', textContent: t('Security warning') })),
+          el(
+            'div',
+            { className: 'rules-stamp-header' },
+            el('span', { className: 'rules-stamp-title', textContent: t('Security warning') }),
+          ),
           el('p', {
             className: 'rule-text',
-            textContent: t('A plugin can do everything this app can, including reading files and running commands. Only enable plugins you wrote or trust.'),
+            textContent: t(
+              'A plugin can do everything this app can, including reading files and running commands. Only enable plugins you wrote or trust.',
+            ),
           }),
         ),
         !localOwner

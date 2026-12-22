@@ -224,7 +224,9 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
             textContent:
               notes.length > 0
                 ? t('Choose a note from the list to read or edit it.')
-                : t('Plain Markdown notes shared across every connected agent. Keep architecture decisions, constraints, and reminders in one place.'),
+                : t(
+                    'Plain Markdown notes shared across every connected agent. Keep architecture decisions, constraints, and reminders in one place.',
+                  ),
           }),
           writable
             ? el(
@@ -318,12 +320,18 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
         el('h2', { className: 'note-reader-title', textContent: note.title || t('Untitled note') }),
         metaParts.length > 0 ? el('p', { className: 'note-reader-meta tabular', textContent: metaParts.join(' · ') }) : null,
         Array.isArray(note.tags) && note.tags.length > 0
-          ? el('ul', { className: 'tag-list', 'aria-label': t('Tags') }, ...note.tags.map((tag) => el('li', { className: 'tag-item', textContent: tag })))
+          ? el(
+              'ul',
+              { className: 'tag-list', 'aria-label': t('Tags') },
+              ...note.tags.map((tag) => el('li', { className: 'tag-item', textContent: tag })),
+            )
           : null,
         el(
           'div',
           { className: 'md-content note-reader-body' },
-          note.body && note.body.trim() ? renderMarkdown(note.body) : el('p', { className: 'muted', textContent: t('This note is empty.') }),
+          note.body && note.body.trim()
+            ? renderMarkdown(note.body)
+            : el('p', { className: 'muted', textContent: t('This note is empty.') }),
         ),
       ),
     )
@@ -415,12 +423,27 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
         { className: 'memory-editor-fields' },
         el('h2', { className: 'note-editor-heading', textContent: isEdit ? t('Edit note') : t('New note') }),
         errorBox,
-        el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'mem-edit-title', textContent: t('Title') }), titleInput),
+        el(
+          'div',
+          { className: 'field' },
+          el('label', { className: 'field-label', htmlFor: 'mem-edit-title', textContent: t('Title') }),
+          titleInput,
+        ),
         el(
           'div',
           { className: 'field-row' },
-          el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'mem-edit-project', textContent: t('Project') }), projectInput),
-          el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'mem-edit-tags', textContent: t('Tags') }), tagsInput),
+          el(
+            'div',
+            { className: 'field' },
+            el('label', { className: 'field-label', htmlFor: 'mem-edit-project', textContent: t('Project') }),
+            projectInput,
+          ),
+          el(
+            'div',
+            { className: 'field' },
+            el('label', { className: 'field-label', htmlFor: 'mem-edit-tags', textContent: t('Tags') }),
+            tagsInput,
+          ),
         ),
         el(
           'div',

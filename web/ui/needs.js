@@ -72,7 +72,7 @@ export function createNeedsYouPanel({ api, onNavigate, onAnnounce, onRefreshStat
             onNavigate(`#tasks/${encodeURIComponent(task.id)}`)
           },
         },
-        kind === 'review' ? t('Open review') : t('Open'),
+        kind === 'review' ? t('Open review') : t('Open task'),
       ),
       kind === 'failed' && writable
         ? el(
@@ -194,13 +194,10 @@ export function createNeedsYouPanel({ api, onNavigate, onAnnounce, onRefreshStat
           el(
             'section',
             { className: 'needs-group' },
-            el(
-              'h3',
-              {
-                className: 'needs-group-title',
-                textContent: tn('{n} question waiting', '{n} questions waiting', data.questions.length + data.askingTasks.length),
-              },
-            ),
+            el('h3', {
+              className: 'needs-group-title',
+              textContent: tn('{n} question waiting', '{n} questions waiting', data.questions.length + data.askingTasks.length),
+            }),
             list,
           ),
         )
@@ -211,7 +208,10 @@ export function createNeedsYouPanel({ api, onNavigate, onAnnounce, onRefreshStat
           el(
             'section',
             { className: 'needs-group' },
-            el('h3', { className: 'needs-group-title', textContent: tn('{n} task in review', '{n} tasks in review', data.reviewTasks.length) }),
+            el('h3', {
+              className: 'needs-group-title',
+              textContent: tn('{n} task in review', '{n} tasks in review', data.reviewTasks.length),
+            }),
             el('div', { className: 'needs-group-list' }, ...data.reviewTasks.map((task) => buildTaskRow(task, 'review'))),
           ),
         )

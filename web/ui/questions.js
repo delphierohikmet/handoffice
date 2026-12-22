@@ -79,17 +79,14 @@ export function renderQuestionCard(question, { state, api, onAnswered, onOpenTas
   const controls = []
 
   const optionBtns = options.map((opt, idx) => {
-    const btn = el(
-      'button',
-      {
-        type: 'button',
-        className: 'btn btn-secondary btn-sm question-opt-btn',
-        dataset: { focusKey: `${focusPrefix}:${question.id}:opt:${idx}` },
-        disabled: busy,
-        textContent: opt,
-        onClick: () => submitAnswer(opt),
-      },
-    )
+    const btn = el('button', {
+      type: 'button',
+      className: 'btn btn-secondary btn-sm question-opt-btn',
+      dataset: { focusKey: `${focusPrefix}:${question.id}:opt:${idx}` },
+      disabled: busy,
+      textContent: opt,
+      onClick: () => submitAnswer(opt),
+    })
     controls.push(btn)
     return btn
   })

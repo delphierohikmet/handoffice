@@ -367,7 +367,12 @@ export function createUsageView({ root, api, onNavigate, getComputerLabel }) {
         )
       })
       body.appendChild(
-        el('section', { className: 'usage-section' }, el('h2', { className: 'section-title', textContent: t('Limits') }), el('div', { className: 'limits-list' }, meters)),
+        el(
+          'section',
+          { className: 'usage-section' },
+          el('h2', { className: 'section-title', textContent: t('Limits') }),
+          el('div', { className: 'limits-list' }, meters),
+        ),
       )
     }
 
@@ -414,7 +419,12 @@ export function createUsageView({ root, api, onNavigate, getComputerLabel }) {
 
     body.append(
       renderTable(t('By agent'), report.byVendor, (key) =>
-        el('span', { className: 'table-vendor' }, el('span', { className: `vendor-dot ${vendorColorClass(key)}`, 'aria-hidden': 'true' }), vendorLabel(key, state)),
+        el(
+          'span',
+          { className: 'table-vendor' },
+          el('span', { className: `vendor-dot ${vendorColorClass(key)}`, 'aria-hidden': 'true' }),
+          vendorLabel(key, state),
+        ),
       ),
       renderTable(t('By project'), report.byProject, (key) => el('span', { textContent: key || t('Unknown') })),
       renderTable(t('By model'), report.byModel, (key) => el('span', { className: 'mono', textContent: key || t('Unknown') })),

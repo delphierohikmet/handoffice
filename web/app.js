@@ -2,7 +2,8 @@ import { createScene } from './scene/scene.js'
 import { openReplay } from './replay.js'
 import * as api from './ui/api.js'
 import * as dialogs from './ui/dialogs.js'
-import { t, initI18n, setLanguage, onLanguage, applyStaticTranslations, loadStoredLanguagePref } from './ui/i18n.js'
+import { setWords } from './scene/words.js'
+import { t, tn, getLanguage, initI18n, setLanguage, onLanguage, applyStaticTranslations, loadStoredLanguagePref } from './ui/i18n.js'
 import { todayLocalISO, clear, el, canWrite } from './ui/dom.js'
 import { createNeedsYouPanel, collectNeedsYou } from './ui/needs.js'
 import { createOfficeView } from './ui/office.js'
@@ -11,6 +12,8 @@ import { createHandoffsView } from './ui/handoffs.js'
 import { createMemoryView } from './ui/memory.js'
 import { createUsageView } from './ui/usage.js'
 import { createSettingsView } from './ui/settings.js'
+
+setWords({ t, tn, locale: getLanguage })
 
 const THEME_STORAGE_KEY = 'handoffice.theme'
 const NOTIFY_STORAGE_KEY = 'handoffice.browserNotify'
@@ -310,9 +313,7 @@ function updateCounts(state) {
   const openHandoffs = Array.isArray(state?.handoffs)
     ? state.handoffs.filter((h) => h.status === 'open' || h.status === 'accepted').length
     : 0
-  const activeTasks = Array.isArray(state?.tasks)
-    ? state.tasks.filter((tk) => tk.status !== 'done' && tk.status !== 'cancelled').length
-    : 0
+  const activeTasks = Array.isArray(state?.tasks) ? state.tasks.filter((tk) => tk.status !== 'done' && tk.status !== 'cancelled').length : 0
   const memoryCount = Number.isFinite(state?.memoryCount) ? state.memoryCount : 0
   const needs = collectNeedsYou(state).total
 
@@ -341,7 +342,12 @@ function updateCounts(state) {
 }
 
 function maybeBrowserNotify(state) {
-  if (!stateStore.browserNotify || !window.isSecureContext || typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+  if (
+    !stateStore.browserNotify ||
+    !window.isSecureContext ||
+    typeof Notification === 'undefined' ||
+    Notification.permission !== 'granted'
+  ) {
     return
   }
   const needs = collectNeedsYou(state)
@@ -356,7 +362,11 @@ function maybeBrowserNotify(state) {
   }
   for (const id of current) {
     if (seenNotifyIds.has(id)) continue
-    const title = id.startsWith('q:') ? t('A question needs your answer') : id.startsWith('r:') ? t('A task is ready for review') : t('A task failed')
+    const title = id.startsWith('q:')
+      ? t('A question needs your answer')
+      : id.startsWith('r:')
+        ? t('A task is ready for review')
+        : t('A task failed')
     try {
       new Notification('Handoffice', { body: title })
     } catch {
@@ -749,7 +759,7 @@ elBtnReplay.addEventListener('click', () => {
   closeMenu(false)
   openReplay({
     date: todayLocalISO(),
-    demo: Boolean(activeData()?.demo),
+    base: isRemoteSelected() ? `/api/computers/${encodeURIComponent(stateStore.selectedComputer)}` : '/api',
   })
 })
 

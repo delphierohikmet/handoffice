@@ -175,8 +175,16 @@ export function renderDiffViewer(diff, { emptyText, onRefresh, prefix = 'diff' }
           el(
             'div',
             { className: `diff-line diff-line-${line.type}` },
-            el('span', { className: 'diff-ln tabular', 'aria-hidden': 'true', textContent: line.oldNum === null ? '' : String(line.oldNum) }),
-            el('span', { className: 'diff-ln tabular', 'aria-hidden': 'true', textContent: line.newNum === null ? '' : String(line.newNum) }),
+            el('span', {
+              className: 'diff-ln tabular',
+              'aria-hidden': 'true',
+              textContent: line.oldNum === null ? '' : String(line.oldNum),
+            }),
+            el('span', {
+              className: 'diff-ln tabular',
+              'aria-hidden': 'true',
+              textContent: line.newNum === null ? '' : String(line.newNum),
+            }),
             el('span', { className: 'diff-sign', 'aria-hidden': line.type === 'meta' ? 'true' : null, textContent: line.sign }),
             el('span', { className: 'diff-text mono', textContent: line.text }),
           ),
