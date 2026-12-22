@@ -1,6 +1,7 @@
 /** "Replay the day": plays a whole day in about 20 seconds and records it as a video, entirely in the browser. */
 import { OfficeScene, fit, wrap } from './scene/scene.js'
 import { THEME, VENDOR_NAME } from './scene/palette.js'
+import { locale, t as say, tn } from './scene/words.js'
 
 const INTRO = 2200,
   PLAY = 14500,
@@ -18,7 +19,6 @@ const FORMATS = [
 
 const localDate = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const plural = (n, one, many = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : many}`
 const ease = (x) => {
   x = Math.max(0, Math.min(1, x))
   return x * x * (3 - 2 * x)
@@ -26,7 +26,8 @@ const ease = (x) => {
 
 export function duration(ms) {
   const m = Math.round(ms / 60000)
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`
+  if (m < 60) return say('{m} min', { m })
+  return m % 60 ? say('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : say('{h} h', { h: m / 60 })
 }
 
 /** Joins the busy parts of the day, so nobody watches a lunch break. */
@@ -91,7 +92,7 @@ export function stateAt(day, people, at, hide) {
     .filter((h) => h.createdAt <= at)
     .map((h) => ({
       ...h,
-      title: hide ? `${VENDOR_NAME[h.from] || 'A person'} hands over` : h.title,
+      title: hide ? say('{name} hands over', { name: VENDOR_NAME[h.from] || say('A person') }) : h.title,
       status:
         h.completedAt && h.completedAt <= at
           ? h.status === 'declined'
@@ -139,12 +140,12 @@ class Film {
     c.textAlign = 'left'
     c.fillStyle = ink
     c.font = `750 40px ${FONT}`
-    c.fillText(new Date(at).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }), 40, 66)
+    c.fillText(new Date(at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }), 40, 66)
     c.textAlign = 'right'
     c.font = `600 22px ${FONT}`
     c.fillStyle = soft
     const now = state.agents.filter((a) => a.status === 'working').length
-    c.fillText(`${plural(now, 'agent')} working`, w - 40, 62)
+    c.fillText(tn('{n} agent working', '{n} agents working', now), w - 40, 62)
     const y = h - 36
     c.fillStyle = this.theme === 'dark' ? '#33424a' : T.line
     c.fillRect(40, y, w - 80, 6)
@@ -182,10 +183,14 @@ class Film {
   intro({ c, x, y, w }, T) {
     c.fillStyle = T.soft
     c.font = `600 26px ${FONT}`
-    c.fillText(new Date(this.day.from + 43200000).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' }), x, y + 92)
+    c.fillText(
+      new Date(this.day.from + 43200000).toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' }),
+      x,
+      y + 92,
+    )
     c.fillStyle = T.ink
     c.font = `800 62px ${FONT}`
-    wrap(c, 'A day at the office', w, 2).forEach((r, i) => c.fillText(r, x, y + 172 + i * 68))
+    wrap(c, say('A day at the office'), w, 2).forEach((r, i) => c.fillText(r, x, y + 172 + i * 68))
     c.fillStyle = T.soft
     c.font = `600 26px ${FONT}`
     c.fillText('Handoffice', x, y + 284)
@@ -195,14 +200,17 @@ class Film {
     const s = this.day.stats
     c.fillStyle = T.ink
     c.font = `800 46px ${FONT}`
-    c.fillText(fit(c, `${plural(s.agents, 'agent')}, ${duration(s.activeMs)} of work`, w), x, y + 88)
-    const rows = [`${plural(s.steps, 'step')} taken`, `${plural(s.handoffs, 'handoff')} between agents`]
+    c.fillText(fit(c, `${tn('{n} agent', '{n} agents', s.agents)}, ${say('{time} of work', { time: duration(s.activeMs) })}`, w), x, y + 88)
+    const rows = [
+      tn('{n} step taken', '{n} steps taken', s.steps),
+      tn('{n} handoff between agents', '{n} handoffs between agents', s.handoffs),
+    ]
     c.font = `600 28px ${FONT}`
     c.fillStyle = T.soft
     rows.forEach((r, i) => c.fillText(r, x, y + 142 + i * 42))
     if (s.rulesCarried) {
       c.font = `700 26px ${FONT}`
-      const text = `${plural(s.rulesCarried, 'rule')} carried, word for word`
+      const text = tn('{n} rule carried, word for word', '{n} rules carried, word for word', s.rulesCarried)
       c.fillStyle = T.rule
       c.fillRect(x, y + 208, c.measureText(text).width + 28, 46)
       c.fillStyle = '#fff'
@@ -222,35 +230,36 @@ const el = (tag, props = {}, ...kids) => {
 
 let open = null
 
-export function openReplay({ date } = {}) {
+/** `base` is where the day is read from: this computer, or another one through it. */
+export function openReplay({ date, base = '/api' } = {}) {
   open?.close()
   const canvas = el('canvas', { className: 'replay-canvas' })
   canvas.setAttribute('role', 'img')
-  canvas.setAttribute('aria-label', 'Replay of the day in the office')
+  canvas.setAttribute('aria-label', say('Replay of the day in the office'))
   const when = el('input', { type: 'date', value: date || localDate(), max: localDate() })
   const shape = el(
     'select',
     {},
-    el('option', { value: 'wide', textContent: 'Landscape' }),
-    el('option', { value: 'tall', textContent: 'Portrait' }),
+    el('option', { value: 'wide', textContent: say('Landscape') }),
+    el('option', { value: 'tall', textContent: say('Portrait') }),
   )
   const hide = el('input', { type: 'checkbox', checked: true })
-  const again = el('button', { type: 'button', textContent: 'Play again', disabled: true })
-  const save = el('button', { type: 'button', className: 'primary', textContent: 'Save video', disabled: true })
-  const close = el('button', { type: 'button', textContent: 'Close' })
+  const again = el('button', { type: 'button', textContent: say('Play again'), disabled: true })
+  const save = el('button', { type: 'button', className: 'primary', textContent: say('Save video'), disabled: true })
+  const close = el('button', { type: 'button', textContent: say('Close') })
   const note = el('p', { className: 'replay-note' })
   note.setAttribute('role', 'status')
   const dialog = el(
     'dialog',
     { className: 'replay' },
-    el('header', {}, el('h2', { textContent: 'Replay the day', id: 'replay-title' }), close),
+    el('header', {}, el('h2', { textContent: say('Replay the day'), id: 'replay-title' }), close),
     canvas,
     el(
       'div',
       { className: 'replay-controls' },
-      el('label', {}, 'Day ', when),
-      el('label', {}, 'Shape ', shape),
-      el('label', { className: 'check' }, hide, ' Hide project and task names'),
+      el('label', {}, say('Day') + ' ', when),
+      el('label', {}, say('Shape') + ' ', shape),
+      el('label', { className: 'check' }, hide, ' ' + say('Hide project and task names')),
       el('span', { className: 'spacer' }),
       again,
       save,
@@ -276,7 +285,7 @@ export function openReplay({ date } = {}) {
     again.disabled = !ready || busy
     save.disabled = !ready || busy || !format
     when.disabled = shape.disabled = hide.disabled = busy
-    save.textContent = busy ? 'Recording…' : 'Save video'
+    save.textContent = busy ? say('Recording…') : say('Save video')
   }
   const frame = (now) => {
     const t = Math.min(TOTAL, now - start)
@@ -298,19 +307,19 @@ export function openReplay({ date } = {}) {
     cancelAnimationFrame(raf)
     day = film = null
     c.clearRect(0, 0, canvas.width, canvas.height)
-    note.textContent = 'Reading that day…'
+    note.textContent = say('Reading that day…')
     buttons()
     try {
-      const r = await fetch(`/api/day?date=${encodeURIComponent(when.value)}`)
+      const r = await fetch(`${base}/day?date=${encodeURIComponent(when.value)}`)
       const body = await r.json()
       if (mine !== asked) return
-      if (!r.ok) throw new Error(body.error || 'The day could not be read.')
+      if (!r.ok) throw new Error(body.error || say('The day could not be read.'))
       if (!body.agents.length) {
-        note.textContent = 'Nobody worked on this day. Pick another one.'
+        note.textContent = say('Nobody worked on this day. Pick another one.')
         return
       }
       day = body
-      note.textContent = format ? '' : 'This browser cannot record video. Chrome, Edge, Firefox and Safari can.'
+      note.textContent = format ? '' : say('This browser cannot record video. Chrome, Edge, Firefox and Safari can.')
       play()
     } catch (e) {
       if (mine === asked) note.textContent = e.message
@@ -323,7 +332,7 @@ export function openReplay({ date } = {}) {
       recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 7_000_000 })
     } catch (e) {
       recorder = null
-      note.textContent = `Recording could not start: ${e.message}`
+      note.textContent = say('Recording could not start: {error}', { error: e.message })
       return
     }
     const mine = recorder
@@ -338,9 +347,9 @@ export function openReplay({ date } = {}) {
       const url = URL.createObjectURL(new Blob(chunks, { type }))
       el('a', { href: url, download: `handoffice-${day.date}.${ext}` }).click()
       setTimeout(() => URL.revokeObjectURL(url), 60000)
-      note.textContent = 'Video saved to your downloads.'
+      note.textContent = say('Video saved to your downloads.')
     }
-    note.textContent = 'Recording takes about 20 seconds. Keep this tab in front.'
+    note.textContent = say('Recording takes about 20 seconds. Keep this tab in front.')
     play()
     mine.start(500)
     buttons()
@@ -351,7 +360,7 @@ export function openReplay({ date } = {}) {
     recorder = null
     r.stop()
     cancelAnimationFrame(raf)
-    note.textContent = 'Recording stopped because the tab was hidden. Try again and keep it in front.'
+    note.textContent = say('Recording stopped because the tab was hidden. Try again and keep it in front.')
     buttons()
   }
   when.onchange = () => when.value && load()
