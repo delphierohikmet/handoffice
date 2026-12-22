@@ -310,6 +310,10 @@ impl OfficeProcess {
         if lan {
             cmd.arg("--lan");
         }
+        if std::env::args().any(|a| a == "--demo") {
+            // Its own port, so it never joins a real office that is already open.
+            cmd.args(["--demo", "--port", "0"]);
+        }
         if let Ok(extra) = std::env::var("HANDOFFICE_ARGS") {
             cmd.args(parse_extra_args(&extra));
         }

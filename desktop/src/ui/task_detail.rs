@@ -690,7 +690,13 @@ pub fn render_task_detail(props: TaskDetailProps<'_>) -> AnyElement {
         composer_row = composer_row.child(inline_error(i18n::t(lang, err), theme));
     }
 
-    thread_box = thread_box.child(props.message_input).child(composer_row);
+    // The office takes messages only while a task can still act on them.
+    if matches!(
+        task.status.as_str(),
+        "queued" | "running" | "checking" | "asking" | "review" | "failed"
+    ) {
+        thread_box = thread_box.child(props.message_input).child(composer_row);
+    }
 
     body = body.child(thread_box);
     body.into_any_element()

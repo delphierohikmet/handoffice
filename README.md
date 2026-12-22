@@ -72,6 +72,10 @@ npx handoffice --lan
 
 Choose **Pair phone** in the top bar and scan the code with a phone on the same network. The code contains a secret, so treat it like a password. Traffic on your network is not encrypted; use `--lan` only on networks you trust.
 
+## As a desktop app
+
+`desktop` holds a small native app (Rust and GPUI, no browser inside). It starts the office, stays in the tray and tells you when an agent has a question or a task is ready. Build it with [Rust](https://rustup.rs) and `desktop/package.ps1` on Windows or `desktop/package.sh` on macOS and Linux; it still needs Node.js. So far it has only been run on Windows.
+
 ## With other people and computers
 
 Invite someone to look, or to work with you. Link a second computer and its agents sit in the same office. See [people and computers](docs/team.md).
