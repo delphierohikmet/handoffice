@@ -41,11 +41,11 @@ pub fn system_lang() -> Lang {
                     return Lang::Tr;
                 }
                 if !lower.is_empty() && lower != "c" && lower != "posix" {
-                    Lang::En
+                    return Lang::En;
                 }
             }
         }
-        Lang::En
+        return Lang::En;
     }
 }
 
