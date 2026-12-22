@@ -1,3 +1,5 @@
+import { aider } from './aider.js'
+import { backfill } from './meter.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { homedir } from 'node:os'
@@ -31,7 +33,12 @@ function update(file, stat, vendor, prev) {
     return prev
   const fd = fs.openSync(file, 'r')
   try {
-    const id = vendor === 'antigravity' ? basename(dirname(dirname(dirname(file)))) : basename(file, path.extname(file))
+    const id =
+      vendor === 'copilot'
+        ? basename(dirname(file))
+        : vendor === 'antigravity'
+          ? basename(dirname(dirname(dirname(file))))
+          : basename(file, path.extname(file))
     const append =
       prev &&
       prev.ino === ino &&
@@ -39,8 +46,9 @@ function update(file, stat, vendor, prev) {
       size > prev.size &&
       !file.endsWith('.json') &&
       read(fd, prev.offset - prev.guard.length, prev.guard.length).equals(prev.guard)
-    const a = append ? prev.a : record(vendor, id, sub ? basename(dirname(dirname(file))) : null)
+    let a = append ? prev.a : record(vendor, id, sub ? basename(dirname(dirname(file))) : null)
     let offset = append ? prev.offset : 0
+    const large = size - offset > limit && !file.endsWith('.json')
     const consume = (j) => {
       try {
         feed(a, j)
@@ -74,6 +82,10 @@ function update(file, stat, vendor, prev) {
       } catch {
         /* Keep the offset at the beginning of this line. */
       }
+    }
+    if ((large || (append && a.usagePending)) && offset) {
+      a = { ...a }
+      backfill(file, a, offset)
     }
     if (sub) {
       const meta = parseSafe(sidecar)
@@ -130,7 +142,10 @@ function adapter(vendor, root, patterns) {
       for (const file of files) {
         try {
           const stat = fs.statSync(file)
-          if (stat.mtimeMs < since) continue
+          if (stat.mtimeMs < since) {
+            if (cache.has(file)) next.set(file, cache.get(file))
+            continue
+          }
           const item = update(file, stat, vendor, cache.get(file))
           next.set(file, item)
           if (item.a.lastAt !== null && item.a.lastAt >= since) result.push(item.a)
@@ -155,5 +170,7 @@ export const ADAPTERS = [
     [any, /^\.system_generated$/, /^logs$/, /^transcript\.jsonl$/],
   ]),
   adapter('gemini', () => join(gemini(), 'tmp'), [[any, /^chats$/, /\.jsonl?$/]]),
+  adapter('copilot', () => join(env.COPILOT_HOME || home('.copilot'), 'session-state'), [[any, /^events\.jsonl$/]]),
   openCode,
+  aider,
 ]

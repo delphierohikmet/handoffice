@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { ADAPTERS } from './adapters/index.js'
 import { identify, base } from './adapters/events.js'
+import { report, limits } from './usage.js'
 
 const minute = 60000
 const windows = process.platform === 'win32'
@@ -45,14 +46,40 @@ export function replay(range, agents, handoffs) {
 }
 
 export class Office {
-  constructor({ adapters = ADAPTERS, isAlive = alive } = {}) {
+  constructor({ adapters = ADAPTERS, isAlive = alive, folders = [] } = {}) {
     this.adapters = adapters
     this.isAlive = isAlive
     this.paths = new Set()
+    this.known = folders
   }
 
   records(since) {
-    return identify(this.adapters.flatMap((adapter) => adapter.scan(since)))
+    const paths = new Set([...this.paths, ...this.known.map((f) => f.path || f)])
+    const records = []
+    // Project-local histories need the folders discovered by the other adapters.
+    for (const adapter of [...this.adapters].sort((a, b) => Number(a.vendor === 'aider') - Number(b.vendor === 'aider'))) {
+      try {
+        const found = adapter.scan(
+          since,
+          [...paths].map((path) => ({ path, name: base(path) })),
+        )
+        for (const a of found) {
+          if (a?.cwd) paths.add(a.cwd)
+          if (a) records.push(a)
+        }
+      } catch {
+        // An unavailable adapter should not hide the other agents.
+      }
+    }
+    return identify(records)
+  }
+
+  usage(from, to, { jobs, prices } = {}) {
+    return report({ from, to, records: this.records(from), jobs, prices })
+  }
+
+  limits({ jobs } = {}) {
+    return limits(this.records(Date.now() - 7 * 24 * 60 * minute), jobs)
   }
 
   agents(now = Date.now()) {
@@ -60,7 +87,9 @@ export class Office {
     this.paths.clear()
     return records
       .sort((a, b) => b.lastAt - a.lastAt)
-      .map(({ spans, stepCount, daily, oneShot, ...a }) => {
+      .map(({ spans, stepCount, daily, oneShot, usageDaily, costDaily, limits, usagePending, ...a }) => {
+        a.usage ??= { input: 0, cached: 0, output: 0 }
+        if (usagePending) a.usagePending = true
         if (a.cwd) this.paths.add(a.cwd)
         const idle = now - a.lastAt
         if (a.status === 'working') {

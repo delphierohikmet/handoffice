@@ -17,7 +17,11 @@ function session(s, messages) {
   a.startedAt = s.time_created || s.time?.created || null
   for (const m of messages) {
     const timestamp = m.time?.created || m.time_created
-    feed(a, { type: m.role, timestamp, message: { model: m.modelID, content: m.parts, error: m.error } })
+    try {
+      feed(a, { type: m.role, timestamp, message: { model: m.modelID, tokens: m.tokens, cost: m.cost, content: m.parts, error: m.error } })
+    } catch {
+      continue
+    }
     if (m.time?.completed && !m.error && m.finish !== 'tool-calls') a.status = 'waiting'
     stamp(a, m.time?.completed)
   }
@@ -30,7 +34,7 @@ function sqlite(file) {
   const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite')
   const db = new DatabaseSync(file, { readOnly: true })
   try {
-    const messages = db.prepare('SELECT data,id,time_created FROM message WHERE session_id=? ORDER BY time_created DESC LIMIT 100')
+    const messages = db.prepare('SELECT data,id,time_created FROM message WHERE session_id=? ORDER BY time_created DESC')
     const parts = db.prepare('SELECT data FROM part WHERE message_id=? ORDER BY time_created')
     const next = new Map()
     const rows = db
@@ -47,7 +51,11 @@ function sqlite(file) {
                 messages
                   .all(s.id)
                   .reverse()
-                  .map((m) => ({ ...parse(m.data), time_created: m.time_created, parts: parts.all(m.id).map((p) => parse(p.data)) })),
+                  .map((m, i, all) => ({
+                    ...parse(m.data),
+                    time_created: m.time_created,
+                    parts: i < all.length - 100 ? [] : parts.all(m.id).map((p) => parse(p.data)),
+                  })),
               )
         next.set(key, a)
         return a
@@ -64,7 +72,13 @@ function docs(dir) {
   return fs
     .readdirSync(dir)
     .filter((n) => n.endsWith('.json'))
-    .map((n) => parse(fs.readFileSync(join(dir, n), 'utf8')))
+    .map((n) => {
+      try {
+        return parse(fs.readFileSync(join(dir, n), 'utf8'))
+      } catch {
+        return {}
+      }
+    })
     .filter((doc) => typeof doc.id === 'string' && /^[\w-]+$/.test(doc.id))
 }
 function legacy() {
