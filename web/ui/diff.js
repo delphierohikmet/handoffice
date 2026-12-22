@@ -1,5 +1,5 @@
 import { t, tn, formatNumber } from './i18n.js'
-import { el, svgIcon, cssEscape } from './dom.js'
+import { appendChildren, el, svgIcon, cssEscape } from './dom.js'
 
 const LARGE_LINE_THRESHOLD = 200
 const LARGE_CHAR_THRESHOLD = 12000
@@ -220,7 +220,7 @@ export function renderDiffViewer(diff, { emptyText, onRefresh, prefix = 'diff' }
     )
   })
 
-  wrap.append(
+  appendChildren(wrap, [
     el(
       'div',
       { className: 'diff-summary tabular' },
@@ -235,7 +235,7 @@ export function renderDiffViewer(diff, { emptyText, onRefresh, prefix = 'diff' }
     ),
     fileList,
     blocks,
-  )
+  ])
 
   return wrap
 }

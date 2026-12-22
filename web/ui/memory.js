@@ -1,5 +1,5 @@
 import { t, tError, formatRelative, formatDateTime } from './i18n.js'
-import { el, clear, svgIcon, canWrite, withPreservedState } from './dom.js'
+import { appendChildren, el, clear, svgIcon, canWrite, withPreservedState } from './dom.js'
 import { renderMarkdown } from './markdown.js'
 
 function plainExcerpt(body) {
@@ -312,7 +312,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
     if (note.author) metaParts.push(t('by {author}', { author: note.author }))
     if (Number.isFinite(note.updatedAt)) metaParts.push(t('Updated {time}', { time: formatDateTime(note.updatedAt) }))
 
-    detail.append(
+    appendChildren(detail, [
       el('div', { className: 'memory-detail-bar' }, backBtn, el('div', { className: 'memory-detail-actions' }, editBtn, deleteBtn)),
       el(
         'article',
@@ -334,7 +334,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
             : el('p', { className: 'muted', textContent: t('This note is empty.') }),
         ),
       ),
-    )
+    ])
   }
 
   function openEditor(nextMode, note = null) {

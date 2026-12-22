@@ -1,5 +1,6 @@
 import { t, tn, tError, formatDuration, formatRelative, formatDateTime, formatNumber } from './i18n.js'
 import {
+  appendChildren,
   el,
   clear,
   svgIcon,
@@ -574,7 +575,7 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
       )
     }
 
-    schedulesStrip.append(
+    appendChildren(schedulesStrip, [
       el(
         'div',
         { className: 'section-header' },
@@ -582,7 +583,7 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
         el('span', { className: 'section-count tabular', textContent: String(schedules.length) }),
       ),
       list,
-    )
+    ])
   }
 
   function renderTaskCard(task, allTasksById) {
@@ -903,12 +904,12 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
 
     if (!task) {
       detailThreadSection.hidden = true
-      detailHeaderEl.append(
+      appendChildren(detailHeaderEl, [
         backBtn,
         taskError
           ? el('div', { className: 'form-error', role: 'alert', textContent: tError(taskError) })
           : el('p', { className: 'muted', textContent: taskLoading ? t('Loading task…') : t('Task not found.') }),
-      )
+      ])
       return
     }
 
@@ -1026,7 +1027,7 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
                 dialogs.openConfirmDialog({
                   title: t('Discard changes'),
                   message: msg,
-                  confirmLabel: t('Discard'),
+                  confirmLabel: t('Discard changes'),
                   danger: true,
                   onConfirm: async () => {
                     await api.rejectTask(task.id, { reason: '', again: false })
@@ -1038,7 +1039,7 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
                 })
               },
             },
-            t('Discard'),
+            t('Discard changes'),
           ),
         )
       }
@@ -1214,7 +1215,7 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
     if (task.branch) metaParts.push(task.branch)
     if (task.isolate === false) metaParts.push(t('Direct folder'))
 
-    detailHeaderEl.append(
+    appendChildren(detailHeaderEl, [
       el('div', { className: 'task-detail-nav' }, backBtn, el('span', { className: 'mono muted', textContent: task.id })),
       el(
         'div',
@@ -1226,7 +1227,7 @@ export function createTasksView({ root, api, dialogs, onAnnounce, onRefreshState
       el('p', { className: 'task-detail-meta mono tabular', textContent: metaParts.join(' · ') }),
       actions.childNodes.length > 0 ? actions : null,
       actionErr ? el('div', { className: 'form-error task-action-error', role: 'alert', textContent: tError(actionErr) }) : null,
-    )
+    ])
 
     // Open question for this task
     const openQuestion = (state?.questions || []).find((q) => q.status === 'open' && q.taskId === task.id)

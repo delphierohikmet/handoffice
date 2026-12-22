@@ -1,5 +1,5 @@
 import { t, tError, formatNumber, formatTokens, formatCurrency, formatDuration, formatDateTime, formatDate } from './i18n.js'
-import { el, clear, svgIcon, vendorLabel, vendorColorClass, daysAgoLocalISO, todayLocalISO, isOwner } from './dom.js'
+import { appendChildren, el, clear, svgIcon, vendorLabel, vendorColorClass, daysAgoLocalISO, todayLocalISO, isOwner } from './dom.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -417,7 +417,7 @@ export function createUsageView({ root, api, onNavigate, getComputerLabel }) {
       ),
     )
 
-    body.append(
+    appendChildren(body, [
       renderTable(t('By agent'), report.byVendor, (key) =>
         el(
           'span',
@@ -432,7 +432,7 @@ export function createUsageView({ root, api, onNavigate, getComputerLabel }) {
         const ms = key ? Date.parse(`${key}T12:00:00`) : NaN
         return el('span', { className: 'tabular', textContent: Number.isFinite(ms) ? formatDate(ms) : String(key || '') })
       }),
-    )
+    ])
   }
 
   async function fetchReport() {

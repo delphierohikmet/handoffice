@@ -322,7 +322,7 @@ export function clear(node) {
   node.replaceChildren()
 }
 
-function appendChildren(parent, children) {
+export function appendChildren(parent, children) {
   for (const child of children) {
     if (child === null || child === undefined || child === false) continue
     if (Array.isArray(child)) {

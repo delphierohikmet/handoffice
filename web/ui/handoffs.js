@@ -1,5 +1,6 @@
 import { t, tn, tError, formatRelative, formatDateTime, formatDuration } from './i18n.js'
 import {
+  appendChildren,
   el,
   clear,
   svgIcon,
@@ -328,7 +329,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
       )
     }
 
-    jobsSection.append(
+    appendChildren(jobsSection, [
       el(
         'div',
         { className: 'section-header' },
@@ -336,7 +337,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
         el('span', { className: 'section-count tabular', textContent: String(display.length) }),
       ),
       list,
-    )
+    ])
   }
 
   function renderRuleItem(handoff, rule, byId) {

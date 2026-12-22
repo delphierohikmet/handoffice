@@ -1,5 +1,6 @@
 import { t, tError, formatRelative, formatClock, formatTokens } from './i18n.js'
 import {
+  appendChildren,
   el,
   clear,
   svgIcon,
@@ -343,7 +344,7 @@ export function createOfficeView({
       clear(panelActionBar)
       clear(panelBody)
 
-      panelHeaderContent.append(
+      appendChildren(panelHeaderContent, [
         el(
           'div',
           { className: 'agent-panel-title-row' },
@@ -364,7 +365,7 @@ export function createOfficeView({
             .filter(Boolean)
             .join(' · '),
         }),
-      )
+      ])
 
       if (writable) {
         panelActionBar.hidden = false
@@ -510,10 +511,10 @@ export function createOfficeView({
         } else if (cs.status === 'loading') {
           changesSection.appendChild(el('p', { className: 'muted', textContent: t('Loading changes…') }))
         } else if (cs.status === 'error') {
-          changesSection.append(
+          appendChildren(changesSection, [
             el('div', { className: 'form-error', role: 'alert', textContent: tError(cs.error) }),
             el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onClick: () => loadChanges(agent) }, t('Retry')),
-          )
+          ])
         } else {
           changesSection.appendChild(
             renderDiffViewer(cs.diff, {

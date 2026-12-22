@@ -1,6 +1,6 @@
 import { qr } from './qr.js'
 import { t, tError } from './i18n.js'
-import { el, clear, svgIcon, copyText, vendorLabel, listAllVendors, isOwner } from './dom.js'
+import { appendChildren, el, clear, svgIcon, copyText, vendorLabel, listAllVendors, isOwner } from './dom.js'
 
 let dialogRoot = null
 let dialogCounter = 0
@@ -1536,7 +1536,7 @@ export function openPairDialog({ getPairInfo, onAnnounce }) {
           t('Copy link'),
         )
 
-        content.append(
+        appendChildren(content, [
           pairCode(data.url),
           el('p', {
             className: 'dialog-note',
@@ -1544,21 +1544,21 @@ export function openPairDialog({ getPairInfo, onAnnounce }) {
           }),
           el('div', { className: 'pair-url-box mono', textContent: data.url }),
           el('div', { className: 'inline-actions' }, copyBtn),
-        )
+        ])
       } else {
-        content.append(
+        appendChildren(content, [
           el('p', { className: 'dialog-note', textContent: t('Handoffice is only open to this computer right now.') }),
           el('p', { className: 'dialog-note', textContent: t('To use it from your phone, start it like this:') }),
           el('pre', { className: 'md-code' }, el('code', { textContent: 'npx handoffice --lan' })),
-        )
+        ])
       }
     })
     .catch((error) => {
       if (!content.isConnected) return
       clear(content)
-      content.append(
+      appendChildren(content, [
         el('div', { className: 'form-error', role: 'alert', textContent: tError(error?.message || 'Could not load pairing details.') }),
-      )
+      ])
     })
 
   return handle
