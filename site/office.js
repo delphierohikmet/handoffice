@@ -56,6 +56,9 @@ if (canvas && stage) {
       }
 
   const cwd = '/office/checkout'
+  // A phone has room for three people who can be seen and read, not for six.
+  const phone = matchMedia('(max-width: 700px)')
+  const crew = ['ho-claude', 'ho-codex', 'ho-antigravity']
   const roster = [
     { id: 'ho-claude', vendor: 'claude', name: 'Claude Code', role: 'Main session', parentId: null },
     { id: 'ho-claude-sub', vendor: 'claude', name: 'Ada', role: 'Sub-agent', parentId: 'ho-claude' },
@@ -96,15 +99,19 @@ if (canvas && stage) {
     return {
       now,
       memoryCount: 12,
-      agents: roster.map((agent, i) => {
+      agents: roster.flatMap((agent, i) => {
+        const seat = crew.indexOf(agent.id)
+        if (phone.matches && seat < 0) return []
         const lines = copy.tasks[i]
         const text = lines[1 + ((stepIndex + i) % (lines.length - 1))]
+        const quiet = phone.matches && seat !== stepIndex % crew.length
         return {
           ...agent,
+          name: phone.matches ? agent.name.replace(' Code', '') : agent.name,
           cwd,
           project: copy.project,
           task: lines[0],
-          now: text,
+          now: quiet ? '' : text,
           status: 'working',
           lastAt: now,
         }
@@ -128,7 +135,8 @@ if (canvas && stage) {
         const prev = handoffs.find((h) => h.id === acceptedId)
         if (prev) prev.status = 'done'
       }
-      const [from, to, title, ruleText] = copy.errands[errandIndex % copy.errands.length]
+      const errands = phone.matches ? copy.errands.slice(0, 2) : copy.errands
+      const [from, to, title, ruleText] = errands[errandIndex % errands.length]
       errandIndex += 1
       handoffSeq += 1
       const id = `h-${handoffSeq}`
@@ -210,6 +218,7 @@ if (canvas && stage) {
 
   document.addEventListener('visibilitychange', sync)
   reduce.addEventListener('change', sync)
+  phone.addEventListener('change', () => scene?.setState(buildState()))
 
   sync()
 }
