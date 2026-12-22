@@ -46,7 +46,7 @@ export function replay(range, agents, handoffs) {
 }
 
 export class Office {
-  /** `locate(cwd)` says which task owns a separate copy, so its agent sits with the real project. */
+  /** `locate(cwd, sessionId)` says which task owns a separate copy, so its agent sits with the real project. */
   constructor({ locate = () => null, extra = [], adapters = ADAPTERS, isAlive = alive, folders = [] } = {}) {
     this.adapters = adapters
     this.isAlive = isAlive
@@ -68,7 +68,7 @@ export class Office {
         )
         for (const a of found) {
           if (!a) continue
-          const owner = a.cwd && this.locate(a.cwd)
+          const owner = this.locate(a.cwd, a.id)
           if (owner) records.push({ ...a, ...owner })
           else records.push(a)
           if (a.cwd) paths.add(owner?.cwd ?? a.cwd)
@@ -101,7 +101,7 @@ export class Office {
         if (a.status === 'working') {
           if (idle >= 30 * minute || this.isAlive(a.vendor) === false) a.status = 'stalled'
           else if (idle >= 5 * minute) a.status = 'quiet'
-        } else if (a.status === 'waiting' && (a.parentId || oneShot || idle >= 60 * minute)) a.status = 'done'
+        } else if (a.status === 'waiting' && (a.parentId || oneShot || a.taskId || idle >= 60 * minute)) a.status = 'done'
         return a
       })
   }

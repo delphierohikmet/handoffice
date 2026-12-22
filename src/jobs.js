@@ -108,6 +108,11 @@ export class Jobs extends EventEmitter {
       .slice(0, limit)
       .map((j) => structuredClone(j))
   }
+  taskOf(sessionId) {
+    if (!sessionId) return null
+    for (const j of this.jobs.values()) if (j.taskId && j.sessionId === sessionId) return j.taskId
+    return null
+  }
   get(id) {
     check(this.jobs.has(id), 'Job not found', 404)
     return structuredClone(this.jobs.get(id))

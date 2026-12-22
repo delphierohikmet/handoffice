@@ -78,11 +78,12 @@ export async function stores(home) {
 }
 
 /** Finds the project behind an agent that works in a task's separate copy. */
-function taskFolder(home, tasks) {
+function taskFolder(home, tasks, jobs) {
   const root = join(home, 'worktrees')
   const cache = new Map()
-  return (cwd) => {
-    const id = /^t_[a-z0-9]{10}/.exec(relative(root, cwd))?.[0]
+  return (cwd, session) => {
+    // Some agents do not write their folder into the log, but the run knows its session.
+    const id = (cwd && /^t_[a-z0-9]{10}/.exec(relative(root, cwd))?.[0]) || jobs.taskOf(session)
     if (!id) return null
     if (!cache.has(id))
       try {
@@ -160,7 +161,7 @@ export async function startOffice({ home, port = PORT, lan = false, demo = false
         import('./adapters/index.js'),
         import('./engine.js'),
       ])
-      office = new Office({ adapters: ADAPTERS, extra: plugins.adapters, locate: taskFolder(home, s.tasks) })
+      office = new Office({ adapters: ADAPTERS, extra: plugins.adapters, locate: taskFolder(home, s.tasks, jobs) })
       engine = new Engine({ home, ...s, jobs, settings: () => settings.get() })
     }
     const token = pairingToken(home)
