@@ -83,10 +83,10 @@ function verify(task) {
   check(lstatSync(file, { throwIfNoEntry: false })?.isFile(), 'Task Git metadata is missing.', 409)
   const pointer = readFileSync(file, 'utf8').trim().slice('gitdir: '.length)
   const common = git(task.cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']).trimEnd()
-  const metadata = realpathSync(path.resolve(dir, pointer))
-  check(path.dirname(metadata) === realpathSync(path.join(common, 'worktrees')), 'Task Git metadata changed.', 409)
+  const metadata = realpathSync.native(path.resolve(dir, pointer))
+  check(path.dirname(metadata) === realpathSync.native(path.join(common, 'worktrees')), 'Task Git metadata changed.', 409)
   const back = readFileSync(path.join(metadata, 'gitdir'), 'utf8').trimEnd()
-  check(realpathSync(path.resolve(metadata, back)) === realpathSync(file), 'Task worktree changed.', 409)
+  check(realpathSync.native(path.resolve(metadata, back)) === realpathSync.native(file), 'Task worktree changed.', 409)
   check(branch(dir) === task.branch, 'The agent changed the task branch.', 409)
   return dir
 }
@@ -94,9 +94,9 @@ function verify(task) {
 export function runDir(task) {
   if (!task.worktree) return task.cwd
   const dir = verify(task)
-  const sub = path.relative(realpathSync(root(task.cwd)), realpathSync(task.cwd))
+  const sub = path.relative(realpathSync.native(root(task.cwd)), realpathSync.native(task.cwd))
   const target = path.join(dir, sub)
-  check(path.relative(realpathSync(dir), realpathSync(target)) === sub, 'Task folder moved outside its worktree.', 409)
+  check(path.relative(realpathSync.native(dir), realpathSync.native(target)) === sub, 'Task folder moved outside its worktree.', 409)
   return target
 }
 
