@@ -19,7 +19,10 @@ pub fn render_diff_section(
         .items_center()
         .justify_between()
         .gap_2()
-        .child(super::section_heading(i18n::t(lang, "Changed files"), theme))
+        .child(super::section_heading(
+            i18n::t(lang, "Changed files"),
+            theme,
+        ))
         .when(!file_offsets.is_empty(), |el| {
             el.child(super::count_chip(file_offsets.len(), theme))
         });
@@ -64,45 +67,42 @@ pub fn render_diff_section(
             .into_any_element();
     }
 
-    let file_jump_bar = div()
-        .flex()
-        .flex_wrap()
-        .gap_1()
-        .children(file_offsets.iter().enumerate().map(|(ix, (path, row_ix))| {
-            let handle = scroll_handle.clone();
-            let target = *row_ix;
-            let short = path.rsplit(['/', '\\']).next().unwrap_or(path.as_str());
-            div()
-                .id(("diff-file-jump", ix))
-                .px(px(7.))
-                .py(px(3.))
-                .rounded(px(3.))
-                .bg(theme.bg_surface)
-                .border_1()
-                .border_color(theme.border)
-                .text_size(px(11.5))
-                .text_color(theme.ink_muted)
-                .cursor_pointer()
-                .hover(move |s| s.bg(theme.bg_subtle).text_color(theme.ink))
-                .on_click(move |_, _, _| {
-                    handle.scroll_to_item(target, ScrollStrategy::Top);
-                })
-                .child(short.to_string())
-        }));
+    let file_jump_bar =
+        div()
+            .flex()
+            .flex_wrap()
+            .gap_1()
+            .children(file_offsets.iter().enumerate().map(|(ix, (path, row_ix))| {
+                let handle = scroll_handle.clone();
+                let target = *row_ix;
+                let short = path.rsplit(['/', '\\']).next().unwrap_or(path.as_str());
+                div()
+                    .id(("diff-file-jump", ix))
+                    .px(px(7.))
+                    .py(px(3.))
+                    .rounded(px(3.))
+                    .bg(theme.bg_surface)
+                    .border_1()
+                    .border_color(theme.border)
+                    .text_size(px(11.5))
+                    .text_color(theme.ink_muted)
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(theme.bg_subtle).text_color(theme.ink))
+                    .on_click(move |_, _, _| {
+                        handle.scroll_to_item(target, ScrollStrategy::Top);
+                    })
+                    .child(short.to_string())
+            }));
 
     let count = rows.len();
-    let list_el = uniform_list(
-        "task-diff-list",
-        count,
-        move |range, _window, _cx| {
-            range
-                .filter_map(|ix| {
-                    let row = rows.get(ix)?;
-                    Some(render_diff_row(ix, row, theme, lang))
-                })
-                .collect::<Vec<_>>()
-        },
-    )
+    let list_el = uniform_list("task-diff-list", count, move |range, _window, _cx| {
+        range
+            .filter_map(|ix| {
+                let row = rows.get(ix)?;
+                Some(render_diff_row(ix, row, theme, lang))
+            })
+            .collect::<Vec<_>>()
+    })
     .track_scroll(scroll_handle)
     .w_full()
     .h(px(360.));
@@ -162,19 +162,23 @@ fn render_diff_row(ix: usize, row: &DiffRow, theme: Theme, lang: Lang) -> AnyEle
             .text_size(px(12.))
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .text_color(theme.ink)
-            .child(
-                div()
-                    .truncate()
-                    .child(format!("{path}  ({status})")),
-            )
+            .child(div().truncate().child(format!("{path}  ({status})")))
             .child(
                 div()
                     .flex_none()
                     .flex()
                     .gap_2()
                     .text_size(px(11.5))
-                    .child(div().text_color(theme.diff_add_fg).child(format!("+{added}")))
-                    .child(div().text_color(theme.diff_del_fg).child(format!("-{removed}"))),
+                    .child(
+                        div()
+                            .text_color(theme.diff_add_fg)
+                            .child(format!("+{added}")),
+                    )
+                    .child(
+                        div()
+                            .text_color(theme.diff_del_fg)
+                            .child(format!("-{removed}")),
+                    ),
             )
             .into_any_element(),
         DiffRow::HunkHeader { text } => div()

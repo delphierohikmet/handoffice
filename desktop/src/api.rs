@@ -102,7 +102,10 @@ impl ApiClient {
         format!("{}{}", self.base_url, path)
     }
 
-    fn read_response<T: DeserializeOwned>(&self, mut resp: ureq::http::Response<ureq::Body>) -> Result<T, String> {
+    fn read_response<T: DeserializeOwned>(
+        &self,
+        mut resp: ureq::http::Response<ureq::Body>,
+    ) -> Result<T, String> {
         let status = resp.status().as_u16();
         let body = resp
             .body_mut()

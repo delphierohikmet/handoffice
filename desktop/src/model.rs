@@ -181,11 +181,7 @@ impl Task {
             t
         } else {
             let p = self.prompt.trim();
-            if p.is_empty() {
-                self.id.as_str()
-            } else {
-                p
-            }
+            if p.is_empty() { self.id.as_str() } else { p }
         }
     }
 }
@@ -820,12 +816,19 @@ mod tests {
                 text: "new".into()
             }
         );
-        assert_eq!(rows.last(), Some(&DiffRow::Notice { text: "Diff truncated to fit display limits.".into() }));
+        assert_eq!(
+            rows.last(),
+            Some(&DiffRow::Notice {
+                text: "Diff truncated to fit display limits.".into()
+            })
+        );
 
         // Verify 200 KB diff parses smoothly and completely.
         let mut big = String::from("@@ -1,4000 +1,4000 @@\n");
         for i in 0..4000 {
-            big.push_str(&format!("+const line_{i} = 'a very representative line of code';\n"));
+            big.push_str(&format!(
+                "+const line_{i} = 'a very representative line of code';\n"
+            ));
         }
         assert!(big.len() > 200_000);
         let big_diff = Diff {

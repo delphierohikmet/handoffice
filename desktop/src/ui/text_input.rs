@@ -329,7 +329,8 @@ impl TextInput {
                 {
                     Ok(i) | Err(i) => i,
                 };
-                return self.clamp_boundary(geo.byte_start + rel.min(geo.byte_end - geo.byte_start));
+                return self
+                    .clamp_boundary(geo.byte_start + rel.min(geo.byte_end - geo.byte_start));
             }
         }
         self.content.len()
@@ -345,16 +346,16 @@ impl TextInput {
         } else {
             pos.y + self.last_line_height * delta_rows as f32
         };
-        let content_pt = point(pos.x, target_y - self.scroll_y + self.last_line_height * 0.25);
+        let content_pt = point(
+            pos.x,
+            target_y - self.scroll_y + self.last_line_height * 0.25,
+        );
         self.offset_for_local_point(content_pt)
     }
 
     fn line_start_end(&self, offset: usize) -> (usize, usize) {
         let cur = self.clamp_boundary(offset);
-        let start = self.content[..cur]
-            .rfind('\n')
-            .map(|i| i + 1)
-            .unwrap_or(0);
+        let start = self.content[..cur].rfind('\n').map(|i| i + 1).unwrap_or(0);
         let end = self.content[cur..]
             .find('\n')
             .map(|i| cur + i)
@@ -489,18 +490,14 @@ impl TextInput {
     fn copy(&mut self, _: &Copy, _window: &mut Window, cx: &mut Context<Self>) {
         let range = self.clamp_range(&self.selected_range);
         if !range.is_empty() {
-            cx.write_to_clipboard(ClipboardItem::new_string(
-                self.content[range].to_string(),
-            ));
+            cx.write_to_clipboard(ClipboardItem::new_string(self.content[range].to_string()));
         }
     }
 
     fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
         let range = self.clamp_range(&self.selected_range);
         if !range.is_empty() {
-            cx.write_to_clipboard(ClipboardItem::new_string(
-                self.content[range].to_string(),
-            ));
+            cx.write_to_clipboard(ClipboardItem::new_string(self.content[range].to_string()));
             self.replace_text_in_range(None, "", window, cx);
         }
     }
@@ -620,9 +617,7 @@ impl EntityInputHandler for TextInput {
         _window: &mut Window,
         _cx: &mut Context<Self>,
     ) -> Option<Range<usize>> {
-        self.marked_range
-            .as_ref()
-            .map(|r| self.range_to_utf16(r))
+        self.marked_range.as_ref().map(|r| self.range_to_utf16(r))
     }
 
     fn unmark_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -712,7 +707,10 @@ impl EntityInputHandler for TextInput {
         let end = self.position_for_offset(range.end)?;
         let lh = self.last_line_height;
         Some(Bounds::from_corners(
-            point(bounds.left() + start.x, bounds.top() + start.y - self.scroll_y),
+            point(
+                bounds.left() + start.x,
+                bounds.top() + start.y - self.scroll_y,
+            ),
             point(
                 bounds.left() + end.x + px(1.),
                 bounds.top() + end.y + lh - self.scroll_y,
@@ -923,7 +921,10 @@ impl Element for InputTextElement {
                         if ps.y == pe.y {
                             selection_quads.push(fill(
                                 Bounds::from_corners(
-                                    point(bounds.left() + ps.x, bounds.top() + geo.y + ps.y - scroll_y),
+                                    point(
+                                        bounds.left() + ps.x,
+                                        bounds.top() + geo.y + ps.y - scroll_y,
+                                    ),
                                     point(
                                         bounds.left() + pe.x,
                                         bounds.top() + geo.y + pe.y + line_height - scroll_y,
@@ -935,7 +936,10 @@ impl Element for InputTextElement {
                             // First visual line segment
                             selection_quads.push(fill(
                                 Bounds::from_corners(
-                                    point(bounds.left() + ps.x, bounds.top() + geo.y + ps.y - scroll_y),
+                                    point(
+                                        bounds.left() + ps.x,
+                                        bounds.top() + geo.y + ps.y - scroll_y,
+                                    ),
                                     point(
                                         bounds.right(),
                                         bounds.top() + geo.y + ps.y + line_height - scroll_y,
@@ -948,7 +952,10 @@ impl Element for InputTextElement {
                             while row_y < pe.y {
                                 selection_quads.push(fill(
                                     Bounds::from_corners(
-                                        point(bounds.left(), bounds.top() + geo.y + row_y - scroll_y),
+                                        point(
+                                            bounds.left(),
+                                            bounds.top() + geo.y + row_y - scroll_y,
+                                        ),
                                         point(
                                             bounds.right(),
                                             bounds.top() + geo.y + row_y + line_height - scroll_y,

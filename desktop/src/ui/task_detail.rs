@@ -187,7 +187,10 @@ pub fn render_task_detail(props: TaskDetailProps<'_>) -> AnyElement {
         );
     }
 
-    if matches!(status, "queued" | "running" | "checking" | "asking" | "limited") {
+    if matches!(
+        status,
+        "queued" | "running" | "checking" | "asking" | "limited"
+    ) {
         let tid_c = tid.clone();
         action_bar = action_bar.child(
             button(
@@ -679,9 +682,7 @@ pub fn render_task_detail(props: TaskDetailProps<'_>) -> AnyElement {
         composer_row = composer_row.child(inline_error(i18n::t(lang, err), theme));
     }
 
-    thread_box = thread_box
-        .child(props.message_input)
-        .child(composer_row);
+    thread_box = thread_box.child(props.message_input).child(composer_row);
 
     body = body.child(thread_box);
     body.into_any_element()

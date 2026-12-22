@@ -1,5 +1,23 @@
-export const VENDOR_COLOR = { claude: '#c8643c', codex: '#2f7d6b', antigravity: '#4a63c8', gemini: '#7a5bb0', opencode: '#5b6670' }
-export const VENDOR_NAME = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity', gemini: 'Gemini CLI', opencode: 'OpenCode' }
+export const VENDOR_COLOR = {
+  claude: '#c8643c',
+  codex: '#2f7d6b',
+  antigravity: '#4a63c8',
+  gemini: '#7a5bb0',
+  opencode: '#5b6670',
+  cursor: '#8a6d1f',
+  copilot: '#a8487a',
+  aider: '#3f7d3a',
+}
+export const VENDOR_NAME = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  antigravity: 'Antigravity',
+  gemini: 'Gemini CLI',
+  opencode: 'OpenCode',
+  cursor: 'Cursor',
+  copilot: 'Copilot CLI',
+  aider: 'Aider',
+}
 
 export const THEME = {
   light: {

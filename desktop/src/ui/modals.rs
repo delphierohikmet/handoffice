@@ -354,7 +354,7 @@ fn render_stop_modal(
     lang: Lang,
     text: &str,
     confirm: &str,
-    on_confirm: fn(&mut App),
+    on_confirm: fn(&mut gpui::App),
 ) -> AnyElement {
     div()
         .id("quit-backdrop")
@@ -369,7 +369,10 @@ fn render_stop_modal(
             div()
                 .id("quit-dialog")
                 .role(Role::Dialog)
-                .aria_label(SharedString::from(i18n::t(lang, "Agents are still running")))
+                .aria_label(SharedString::from(i18n::t(
+                    lang,
+                    "Agents are still running",
+                )))
                 .w(px(420.))
                 .max_w_full()
                 .p(px(20.))

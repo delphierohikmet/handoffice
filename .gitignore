@@ -5,3 +5,4 @@ node_modules/
 coverage/
 target/
 desktop/dist/
+site/dist/

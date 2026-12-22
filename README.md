@@ -3,9 +3,9 @@
 
 ![A working day in an isometric office. Agents sit at their desks and walk folders to each other, labelled "1 rule carried".](docs/office.gif)
 
-Claude Code, Codex, Antigravity, Gemini CLI and OpenCode each keep their own notes and their own memory. When you move a task from one to another, things get lost. Usually the first thing lost is the one you cared about most: *"never touch the billing table."*
+Claude Code, Codex, Antigravity, Gemini CLI, OpenCode and the others each keep their own notes and their own memory. When you move a task from one to another, things get lost. Usually the first thing lost is the one you cared about most: *"never touch the billing table."*
 
-Handoffice shows all your agents in one room and gives them a proper way to hand work over.
+Handoffice shows all your agents in one room, lets you give them work and check the result, and gives them a proper way to hand work over.
 
 ## Try it
 
@@ -20,7 +20,13 @@ npx handoffice          # your own agents, straight from the sessions you alread
 
 **You see who is doing what.** Every session and sub-agent gets a desk. You can tell at a glance who is working, who finished, and who is waiting for you. Handoffice only reads the session files your agents already write; it never changes them.
 
-**Work is handed over in a folder.** The folder says what is done, what is left, what was decided and which rules apply. You watch it being carried to the next desk. Any connected agent can create or pick one up, and you can start Codex, Claude Code or Antigravity on it with one click.
+**You give out work and approve the result.** Write what you want, pick an agent. In a git project it works in its own copy, runs your check command, and waits for you. You read the changes line by line, then approve, ask for changes or throw them away. Approving can be undone. [How tasks work](docs/tasks.md)
+
+**You can talk to them.** An agent that needs a decision asks you, and carries on with your answer. You can also send it a message while it works.
+
+**A limit does not stop the work.** When an agent runs into its usage limit, another one can continue in the same copy with the same rules. The usage page shows tokens, active time and the limits your agents report.
+
+**Work is handed over in a folder.** The folder says what is done, what is left, what was decided and which rules apply. You watch it being carried to the next desk. Any connected agent can create or pick one up, and you can start an agent on it with one click.
 
 **Rules survive.** A rule travels word for word through every later handoff, whoever writes it. Agents have no way to edit, shorten or drop one. Only a person can lift a rule, and the record of who did it and why stays on the card.
 
@@ -48,8 +54,13 @@ npx handoffice connect codex --run
 | Claude Code | yes | yes | yes |
 | Codex | yes | yes | yes |
 | Antigravity CLI | yes | yes | yes |
-| Gemini CLI | yes | yes | |
-| OpenCode | yes | yes | |
+| Gemini CLI | yes | yes | yes |
+| OpenCode | yes | yes | yes |
+| Copilot CLI | yes | yes | yes |
+| Cursor CLI | | yes | yes |
+| Aider | yes | | yes |
+
+Cursor, Copilot and Aider were built from their documentation and tested with made-up sessions, not yet with the real programs. Reports are welcome.
 
 Any other agent that speaks MCP can use handoffs and memory too. Antigravity cannot run shell commands when it is started from the office, because nobody is there to approve them; it can still read and write files.
 
@@ -61,12 +72,19 @@ npx handoffice --lan
 
 Choose **Pair phone** in the top bar and scan the code with a phone on the same network. The code contains a secret, so treat it like a password. Traffic on your network is not encrypted; use `--lan` only on networks you trust.
 
+## With other people and computers
+
+Invite someone to look, or to work with you. Link a second computer and its agents sit in the same office. See [people and computers](docs/team.md).
+
+[Plugins](docs/plugins.md) can add another agent or react when a task is ready. The app speaks English and Turkish; a language is one JSON file in `web/lang`.
+
 ## Privacy and safety
 
-- Everything stays on your computer. There is no account, no telemetry and no outside request.
+- Everything stays on your computer. There is no account and no telemetry. The only requests it makes are to a notification address or a second computer, if you set one up.
 - It listens on `127.0.0.1` only, unless you pass `--lan`.
 - Things that look like keys and passwords are masked before they reach the page. This is a safety net, not a guarantee.
 - Agents started from the office run in their normal restricted modes. Handoffice never passes a flag that skips permissions.
+- A check or setup command runs on your computer as you. Only an owner can set one.
 
 What rules can and cannot do: Handoffice guarantees that the next agent *receives* every rule exactly as written. It cannot force a model to obey. For things that must never happen, also use real permissions.
 

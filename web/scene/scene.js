@@ -1,5 +1,6 @@
 import { THEME, VENDOR_COLOR, VENDOR_NAME } from './palette.js'
 import { along, length, plan as makePlan, route, seated } from './layout.js'
+import { t as say, tn } from './words.js'
 import { U, chair, desk, iso, look, plant, room, sitting, table, walking } from './draw.js'
 
 const SPEED = 3.4 // floor units per second
@@ -57,7 +58,7 @@ export class OfficeScene {
   }
 
   main(vendor, cwd) {
-    const all = this.people.filter((a) => a.vendor === vendor && a.status !== 'away')
+    const all = this.people.filter((a) => a.vendor === vendor && !a.computer && a.status !== 'away') // handoffs belong to this computer
     const mains = all.filter((a) => !a.parentId)
     return (mains.find((a) => a.cwd && a.cwd === cwd) || mains[0] || all[0])?.id
   }
@@ -87,7 +88,7 @@ export class OfficeScene {
       time: (length(path) / SPEED) * 1000,
       title: h.title,
       rules: live(h),
-      toName: to === 'table' ? 'the handoff table' : VENDOR_NAME[h.to] || 'a colleague',
+      toName: to === 'table' ? say('the handoff table') : VENDOR_NAME[h.to] || say('a colleague'),
     })
   }
 
@@ -148,7 +149,7 @@ export class OfficeScene {
         bubbles.push({
           at: screen(pos.x, pos.y, 84),
           text: k.title,
-          sub: k.rules ? `${k.rules} ${k.rules === 1 ? 'rule' : 'rules'} carried` : `For ${k.toName}`,
+          sub: k.rules ? tn('{n} rule carried', '{n} rules carried', k.rules) : say('For {name}', { name: k.toName }),
           rule: !!k.rules,
           key: 'handoff',
         })
@@ -211,7 +212,8 @@ export class OfficeScene {
       this.hits.push({ agent: a.id, x: bx - 34 * s, y: by - 82 * s, w: 68 * s, h: y + small + 10 - (by - 82 * s) })
       if (a.status === 'away' || this.walks.some((k) => k.who === a.id)) continue
       const text =
-        { waiting: 'Your turn', stalled: 'Stopped midway', error: 'Hit an error' }[a.status] || (a.status === 'working' ? a.now : '')
+        { waiting: say('Your turn'), stalled: say('Stopped midway'), error: say('Hit an error') }[a.status] ||
+        (a.status === 'working' ? a.now : '')
       if (text) bubbles.push({ at: screen(p.x, p.y - 0.32, 74), text, key: a.status, bold: a.status !== 'working' })
     }
     const order = { handoff: 0, waiting: 1, error: 2, working: 3, stalled: 4 }

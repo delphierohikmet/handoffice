@@ -58,7 +58,12 @@ fn write_line(level: &str, msg: &str) {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     let line = format!("[{secs}] [{level}] {clean}\n");
-    let _ = append_with_rotation(&state.path, &state.backup_path, line.as_bytes(), MAX_LOG_BYTES);
+    let _ = append_with_rotation(
+        &state.path,
+        &state.backup_path,
+        line.as_bytes(),
+        MAX_LOG_BYTES,
+    );
 }
 
 pub fn append_with_rotation(
@@ -153,7 +158,10 @@ mod tests {
 
         append_with_rotation(&path, &backup, b"abcdef", 15).expect("second write");
         assert!(backup.exists());
-        assert_eq!(fs::read_to_string(&backup).expect("read backup"), "0123456789");
+        assert_eq!(
+            fs::read_to_string(&backup).expect("read backup"),
+            "0123456789"
+        );
         assert_eq!(fs::read_to_string(&path).expect("read log"), "abcdef");
 
         let _ = fs::remove_dir_all(&dir);

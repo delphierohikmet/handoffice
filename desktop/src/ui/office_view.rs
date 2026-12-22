@@ -106,11 +106,11 @@ pub fn render_office_view(agents: &[Agent], theme: Theme, lang: Lang) -> AnyElem
                                     .child(c.to_string()),
                             )
                         })
-                        .child(
-                            div()
-                                .ml_auto()
-                                .child(status_text(i18n::t(lang, &a.status), &a.status, theme)),
-                        ),
+                        .child(div().ml_auto().child(status_text(
+                            i18n::t(lang, &a.status),
+                            &a.status,
+                            theme,
+                        ))),
                 )
                 .when(!a.project.is_empty(), |el| {
                     el.child(

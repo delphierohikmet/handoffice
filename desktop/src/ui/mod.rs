@@ -8,9 +8,7 @@ pub mod tasks;
 pub mod text_input;
 
 use crate::theme::Theme;
-use gpui::{
-    Div, ElementId, Role, SharedString, Stateful, div, prelude::*, px,
-};
+use gpui::{Div, ElementId, Role, SharedString, Stateful, div, prelude::*, px};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ButtonKind {
@@ -31,15 +29,30 @@ pub fn button(
     let label: SharedString = label.into();
     let (bg, border, fg, hover_bg) = match kind {
         ButtonKind::Default => (theme.bg_paper, theme.border, theme.ink, theme.bg_subtle),
-        ButtonKind::Primary => (theme.ink, theme.ink, theme.primary_text_on_ink(), theme.ink_muted),
+        ButtonKind::Primary => (
+            theme.ink,
+            theme.ink,
+            theme.primary_text_on_ink(),
+            theme.ink_muted,
+        ),
         ButtonKind::Quiet => (
             gpui::rgba(0x00000000),
             gpui::rgba(0x00000000),
             theme.ink_muted,
             theme.bg_subtle,
         ),
-        ButtonKind::Danger => (theme.rule_bg, theme.rule_border, theme.rule_red, theme.bg_subtle),
-        ButtonKind::Amber => (theme.amber_bg, theme.amber_border, theme.amber_ink, theme.bg_subtle),
+        ButtonKind::Danger => (
+            theme.rule_bg,
+            theme.rule_border,
+            theme.rule_red,
+            theme.bg_subtle,
+        ),
+        ButtonKind::Amber => (
+            theme.amber_bg,
+            theme.amber_border,
+            theme.amber_ink,
+            theme.bg_subtle,
+        ),
     };
 
     div()
@@ -111,13 +124,7 @@ pub fn folder_mark(theme: Theme) -> Div {
                 .bg(theme.amber)
                 .border_1()
                 .border_color(theme.ink)
-                .child(
-                    div()
-                        .mt(px(3.))
-                        .w_full()
-                        .h(px(1.))
-                        .bg(theme.ink),
-                ),
+                .child(div().mt(px(3.)).w_full().h(px(1.)).bg(theme.ink)),
         )
 }
 

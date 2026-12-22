@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="{{lang}}" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+<!--alternates-->
+<meta property="og:title" content="Handoffice">
+<meta property="og:description" content="{{og_description}}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{url}}">
+<meta property="og:locale" content="{{og_locale}}">
+<meta property="og:image" content="https://handoffice.zers.dev/img/og-{{lang}}.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#E4EAE6">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/main.js" defer></script>
+<script type="module" src="/office.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+
+<div class="hero panel">
+  <header class="top">
+    <a class="brand" href="{{home_href}}"><!--mark--><span>Handoffice</span></a>
+    <nav aria-label="{{nav_label}}">
+      <a href="#how">{{nav_how}}</a>
+      <a href="#handoff">{{nav_handoff}}</a>
+      <a href="#privacy">{{nav_privacy}}</a>
+      <a href="#faq">{{nav_faq}}</a>
+    </nav>
+    <details class="lang" id="lang">
+      <summary><span class="hidden">{{language}}: </span>{{language_name}}</summary>
+      <ul><!--languages--></ul>
+    </details>
+  </header>
+
+  <h1>{{h1a}} <br>{{h1b}}</h1>
+
+  <div class="pitch">
+    <p>{{pitch}}</p>
+    <div class="status-box">
+      <p class="soon">{{soon}}</p>
+      <p class="when">{{platforms1}}<br>{{platforms2}}</p>
+    </div>
+  </div>
+
+  <div class="stage" role="img" aria-label="{{office_alt}}">
+    <canvas id="office-canvas" aria-hidden="true"></canvas>
+    <noscript>
+      <img src="/img/office.webp" width="1600" height="960" alt="{{office_alt}}">
+    </noscript>
+  </div>
+</div>
+
+<main id="main">
+  <section class="steps" id="how">
+    <h2>{{how_title}}</h2>
+    <ol class="step-grid">
+      <li>
+        <span class="step-num" aria-hidden="true">1</span>
+        <h3>{{how1_title}}</h3>
+        <p>{{how1_text}}</p>
+      </li>
+      <li>
+        <span class="step-num" aria-hidden="true">2</span>
+        <h3>{{how2_title}}</h3>
+        <p>{{how2_text}}</p>
+      </li>
+      <li>
+        <span class="step-num" aria-hidden="true">3</span>
+        <h3>{{how3_title}}</h3>
+        <p>{{how3_text}}</p>
+      </li>
+      <li>
+        <span class="step-num" aria-hidden="true">4</span>
+        <h3>{{how4_title}}</h3>
+        <p>{{how4_text}}</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="handoff panel" id="handoff">
+    <div class="handoff-copy">
+      <h2>{{handoff_title}}</h2>
+      <p>{{handoff_p1}}</p>
+      <p>{{handoff_p2}}</p>
+    </div>
+    <div class="folder-wrap">
+      <div class="folder-tab" aria-hidden="true"></div>
+      <article class="folder-card" aria-label="{{card_title}}">
+        <div class="card-head">
+          <div class="card-route">
+            <span class="agent-dot dot-codex" aria-hidden="true"></span>
+            <span>Codex</span>
+            <span class="route-arrow" aria-hidden="true">→</span>
+            <span class="agent-dot dot-claude" aria-hidden="true"></span>
+            <span>Claude Code</span>
+          </div>
+          <span class="card-status">{{card_status}}</span>
+        </div>
+
+        <h3>{{card_title}}</h3>
+
+        <div class="rule-box">
+          <p class="rule-badge">{{card_rule_badge}}</p>
+          <p class="rule-text">{{card_rule_text}}</p>
+          <p class="rule-meta">{{card_rule_meta}}</p>
+        </div>
+
+        <dl class="card-fields">
+          <div>
+            <dt>{{card_done_label}}</dt>
+            <dd>{{card_done_text}}</dd>
+          </div>
+          <div>
+            <dt>{{card_next_label}}</dt>
+            <dd>{{card_next_text}}</dd>
+          </div>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <section class="review panel" id="review">
+    <figure class="diff-card">
+      <div class="diff-head">
+        <code class="diff-file">checkout/retry.js</code>
+        <span class="diff-copy">{{diff_copy}}</span>
+      </div>
+      <div class="diff-scroll">
+        <ol class="diff-lines">
+          <li class="d-ctx"><span class="ln" aria-hidden="true">41</span><code>  const order = await findOrder(cartId)</code></li>
+          <li class="d-del"><span class="ln" aria-hidden="true">42</span><code>- return charge(order.total)</code></li>
+          <li class="d-add"><span class="ln" aria-hidden="true">42</span><code>+ const key = order.idempotencyKey</code></li>
+          <li class="d-add"><span class="ln" aria-hidden="true">43</span><code>+ return charge(order.total, { key })</code></li>
+          <li class="d-ctx"><span class="ln" aria-hidden="true">44</span><code>  }</code></li>
+        </ol>
+      </div>
+      <figcaption class="diff-foot">
+        <span class="diff-caption">{{diff_caption}}</span>
+        <div class="diff-choices">
+          <span class="choice-ok">{{diff_act1}}</span>
+          <span class="choice-neutral">{{diff_act2}}</span>
+          <span class="choice-drop">{{diff_act3}}</span>
+        </div>
+      </figcaption>
+    </figure>
+
+    <div class="review-copy">
+      <h2>{{review_title}}</h2>
+      <p>{{review_p1}}</p>
+      <p>{{review_p2}}</p>
+    </div>
+  </section>
+
+  <section class="privacy panel" id="privacy">
+    <h2>{{privacy_title}}</h2>
+    <div class="sides">
+      <div class="side-local">
+        <h3>{{stays_title}}</h3>
+        <ul>
+          <li>{{stays1}}</li>
+          <li>{{stays2}}</li>
+          <li>{{stays3}}</li>
+        </ul>
+      </div>
+      <div class="side-remote">
+        <h3>{{goes_title}}</h3>
+        <ul>
+          <li>{{goes1}}</li>
+          <li>{{goes2}}</li>
+          <li>{{goes3}}</li>
+        </ul>
+      </div>
+    </div>
+    <p class="honest">{{privacy_honest}}</p>
+  </section>
+
+  <section class="faq" id="faq">
+    <h2>{{faq_title}}</h2>
+    <div class="faq-list">
+      <details><summary>{{faq1_q}}</summary><p>{{faq1_a}}</p></details>
+      <details><summary>{{faq2_q}}</summary><p>{{faq2_a}}</p></details>
+      <details><summary>{{faq3_q}}</summary><p>{{faq3_a}}</p></details>
+      <details><summary>{{faq4_q}}</summary><p>{{faq4_a}}</p></details>
+      <details><summary>{{faq5_q}}</summary><p>{{faq5_a}}</p></details>
+      <details><summary>{{faq6_q}}</summary><p>{{faq6_a}}</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="end panel">
+  <div class="big" aria-hidden="true"><!--mark--></div>
+  <div class="end-text">
+    <h2>{{h1a}} <br>{{h1b}}</h2>
+    <div class="end-status">
+      <p class="soon">{{soon}}</p>
+      <p class="end-note">{{end_note}}</p>
+    </div>
+  </div>
+  <p class="small">{{legal}} {{made_by}} <a href="https://zers.dev">zers.dev</a>.</p>
+</footer>
+</body>
+</html>

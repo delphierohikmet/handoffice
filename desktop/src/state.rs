@@ -2,9 +2,7 @@ use crate::api::{ApiClient, SseHandle, StreamEvent};
 use crate::autostart;
 use crate::i18n::{self, Lang};
 use crate::log;
-use crate::model::{
-    self, DiffRow, NeedsYouTracker, NewTaskInput, NotifyEvent, OfficeState, Task,
-};
+use crate::model::{self, DiffRow, NeedsYouTracker, NewTaskInput, NotifyEvent, OfficeState, Task};
 use crate::office::{self, NodeStatus, OfficeProcess};
 use crate::prefs::{self, Prefs};
 use crate::single_instance::SingleInstanceGuard;
@@ -477,7 +475,9 @@ impl AppController {
         let (tx, rx) = async_channel::bounded(1);
         std::thread::spawn(move || {
             let task_res = client.get_task(&id_bg);
-            let diff_res = client.get_task_diff(&id_bg).map(|d| model::parse_unified_diff(&d));
+            let diff_res = client
+                .get_task_diff(&id_bg)
+                .map(|d| model::parse_unified_diff(&d));
             let _ = tx.send_blocking((task_res, diff_res));
         });
 
@@ -560,7 +560,9 @@ impl AppController {
                         Self::refresh_state_soon(cx);
                     }
                     Err(e) => {
-                        cx.global_mut::<AppController>().question_errors.insert(id, e);
+                        cx.global_mut::<AppController>()
+                            .question_errors
+                            .insert(id, e);
                     }
                 }
                 Self::notify_view(cx);

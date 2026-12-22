@@ -2,7 +2,9 @@ use crate::i18n::{self, Lang};
 use crate::model;
 use crate::state::{AppController, ConnectionStatus, ModalKind, NODEJS_URL, NavSection};
 use crate::theme::Theme;
-use crate::ui::modals::{NewTaskModalProps, render_new_task_modal, render_quit_modal};
+use crate::ui::modals::{
+    NewTaskModalProps, render_lan_modal, render_new_task_modal, render_quit_modal,
+};
 use crate::ui::needs_you::render_needs_you;
 use crate::ui::office_view::render_office_view;
 use crate::ui::task_detail::TaskDetailProps;
@@ -96,8 +98,7 @@ impl AppView {
         let _ = cx.observe_window_appearance(window, |this, window, cx| {
             let next = Theme::from_appearance(window.appearance());
             this.theme = next;
-            this.message_input
-                .update(cx, |inp, _| inp.set_theme(next));
+            this.message_input.update(cx, |inp, _| inp.set_theme(next));
             this.reject_input.update(cx, |inp, _| inp.set_theme(next));
             this.new_task_prompt
                 .update(cx, |inp, _| inp.set_theme(next));
@@ -138,7 +139,10 @@ impl AppView {
     fn open_new_task(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (folders, runnable) = {
             let ctrl = cx.global::<AppController>();
-            (ctrl.state.folders.clone(), model::runnable_vendors(&ctrl.state))
+            (
+                ctrl.state.folders.clone(),
+                model::runnable_vendors(&ctrl.state),
+            )
         };
         if self.nt_folder.is_empty()
             && let Some(first) = folders.first()
@@ -208,7 +212,12 @@ impl AppView {
         }
     }
 
-    fn render_setup_screen(&self, status: &ConnectionStatus, theme: Theme, lang: Lang) -> AnyElement {
+    fn render_setup_screen(
+        &self,
+        status: &ConnectionStatus,
+        theme: Theme,
+        lang: Lang,
+    ) -> AnyElement {
         let (title, message, show_node_link) = match status {
             ConnectionStatus::NodeMissing => (
                 i18n::t(lang, "Node.js is required").to_string(),
@@ -290,47 +299,46 @@ impl AppView {
                                 .child(message),
                         )
                     })
-                    .when(
-                        !matches!(status, ConnectionStatus::Starting),
-                        |el| {
-                            el.child(
-                                div()
-                                    .flex()
-                                    .flex_wrap()
-                                    .gap(px(8.))
-                                    .when(show_node_link, |row| {
-                                        row.child(
-                                            button(
-                                                "open-nodejs",
-                                                i18n::t(lang, "Open nodejs.org"),
-                                                ButtonKind::Primary,
-                                                theme,
-                                                false,
-                                            )
-                                            .on_click(|_, _, cx| {
-                                                cx.open_url(NODEJS_URL);
-                                            }),
-                                        )
-                                    })
-                                    .child(
+                    .when(!matches!(status, ConnectionStatus::Starting), |el| {
+                        el.child(
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .gap(px(8.))
+                                .when(show_node_link, |row| {
+                                    row.child(
                                         button(
-                                            "retry-start",
-                                            i18n::t(lang, "Try again"),
-                                            if show_node_link {
-                                                ButtonKind::Default
-                                            } else {
-                                                ButtonKind::Primary
-                                            },
+                                            "open-nodejs",
+                                            i18n::t(lang, "Open nodejs.org"),
+                                            ButtonKind::Primary,
                                             theme,
                                             false,
                                         )
-                                        .on_click(|_, _, cx| {
-                                            AppController::start_office(cx);
-                                        }),
-                                    ),
-                            )
-                        },
-                    ),
+                                        .on_click(
+                                            |_, _, cx| {
+                                                cx.open_url(NODEJS_URL);
+                                            },
+                                        ),
+                                    )
+                                })
+                                .child(
+                                    button(
+                                        "retry-start",
+                                        i18n::t(lang, "Try again"),
+                                        if show_node_link {
+                                            ButtonKind::Default
+                                        } else {
+                                            ButtonKind::Primary
+                                        },
+                                        theme,
+                                        false,
+                                    )
+                                    .on_click(|_, _, cx| {
+                                        AppController::start_office(cx);
+                                    }),
+                                ),
+                        )
+                    }),
             )
             .into_any_element()
     }
@@ -523,48 +531,49 @@ impl Render for AppView {
             );
 
         // Left navigation list
-        let nav_item = |id: &'static str, section: NavSection, label_key: &'static str, count: usize| {
-            let active = nav == section;
-            div()
-                .id(id)
-                .role(Role::Tab)
-                .aria_label(SharedString::from(i18n::t(lang, label_key)))
-                .tab_stop(true)
-                .w_full()
-                .h(px(36.))
-                .px(px(12.))
-                .rounded(px(3.))
-                .flex()
-                .items_center()
-                .justify_between()
-                .bg(if active {
-                    theme.bg_subtle
-                } else {
-                    gpui::rgba(0x00000000)
-                })
-                .border_1()
-                .border_color(if active {
-                    theme.border
-                } else {
-                    gpui::rgba(0x00000000)
-                })
-                .text_size(px(13.))
-                .font_weight(if active {
-                    gpui::FontWeight::SEMIBOLD
-                } else {
-                    gpui::FontWeight::MEDIUM
-                })
-                .text_color(if active { theme.ink } else { theme.ink_muted })
-                .cursor_pointer()
-                .hover(move |s| s.bg(theme.bg_subtle).text_color(theme.ink))
-                .focus_visible(move |s| s.border_2().border_color(theme.ink))
-                .on_click(move |_, _, cx| {
-                    cx.global_mut::<AppController>().nav = section;
-                    AppController::notify_view(cx);
-                })
-                .child(i18n::t(lang, label_key))
-                .when(count > 0, |el| el.child(count_chip(count, theme)))
-        };
+        let nav_item =
+            |id: &'static str, section: NavSection, label_key: &'static str, count: usize| {
+                let active = nav == section;
+                div()
+                    .id(id)
+                    .role(Role::Tab)
+                    .aria_label(SharedString::from(i18n::t(lang, label_key)))
+                    .tab_stop(true)
+                    .w_full()
+                    .h(px(36.))
+                    .px(px(12.))
+                    .rounded(px(3.))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .bg(if active {
+                        theme.bg_subtle
+                    } else {
+                        gpui::rgba(0x00000000)
+                    })
+                    .border_1()
+                    .border_color(if active {
+                        theme.border
+                    } else {
+                        gpui::rgba(0x00000000)
+                    })
+                    .text_size(px(13.))
+                    .font_weight(if active {
+                        gpui::FontWeight::SEMIBOLD
+                    } else {
+                        gpui::FontWeight::MEDIUM
+                    })
+                    .text_color(if active { theme.ink } else { theme.ink_muted })
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(theme.bg_subtle).text_color(theme.ink))
+                    .focus_visible(move |s| s.border_2().border_color(theme.ink))
+                    .on_click(move |_, _, cx| {
+                        cx.global_mut::<AppController>().nav = section;
+                        AppController::notify_view(cx);
+                    })
+                    .child(i18n::t(lang, label_key))
+                    .when(count > 0, |el| el.child(count_chip(count, theme)))
+            };
 
         let port_label = ctrl
             .base_url()
@@ -598,9 +607,24 @@ impl Render for AppView {
                     .flex()
                     .flex_col()
                     .gap(px(4.))
-                    .child(nav_item("nav-needs-you", NavSection::NeedsYou, "Needs you", needs_count))
-                    .child(nav_item("nav-tasks", NavSection::Tasks, "Tasks", tasks_count))
-                    .child(nav_item("nav-office", NavSection::Office, "Office", agents_count)),
+                    .child(nav_item(
+                        "nav-needs-you",
+                        NavSection::NeedsYou,
+                        "Needs you",
+                        needs_count,
+                    ))
+                    .child(nav_item(
+                        "nav-tasks",
+                        NavSection::Tasks,
+                        "Tasks",
+                        tasks_count,
+                    ))
+                    .child(nav_item(
+                        "nav-office",
+                        NavSection::Office,
+                        "Office",
+                        agents_count,
+                    )),
             )
             .child(
                 div()
@@ -639,13 +663,10 @@ impl Render for AppView {
                 lang,
             ),
             NavSection::Tasks => {
-                let detail_task = ctrl
-                    .selected_task_detail
-                    .as_ref()
-                    .or_else(|| {
-                        let id = ctrl.selected_task_id.as_deref()?;
-                        ctrl.state.tasks.iter().find(|t| t.id == id)
-                    });
+                let detail_task = ctrl.selected_task_detail.as_ref().or_else(|| {
+                    let id = ctrl.selected_task_id.as_deref()?;
+                    ctrl.state.tasks.iter().find(|t| t.id == id)
+                });
                 let props = TaskDetailProps {
                     task: detail_task,
                     loading: ctrl.detail_loading,
@@ -675,24 +696,22 @@ impl Render for AppView {
             NavSection::Office => render_office_view(&ctrl.state.agents, theme, lang),
         };
 
-        let mut view = root
-            .child(topbar)
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .flex_row()
-                    .child(sidebar)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .min_h_0()
-                            .bg(theme.bg_room)
-                            .child(main_panel),
-                    ),
-            );
+        let mut view = root.child(topbar).child(
+            div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .flex_row()
+                .child(sidebar)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .min_h_0()
+                        .bg(theme.bg_room)
+                        .child(main_panel),
+                ),
+        );
 
         if modal == ModalKind::NewTask {
             let view_for_folder = cx.entity().downgrade();

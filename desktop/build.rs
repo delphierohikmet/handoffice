@@ -4,8 +4,18 @@ use std::io::BufWriter;
 use std::path::PathBuf;
 
 // Exact paper-office folder mark colors from web/index.html & web/app.css.
-const FILL: [f32; 4] = [0xe2 as f32 / 255.0, 0xa7 as f32 / 255.0, 0x2e as f32 / 255.0, 1.0];
-const STROKE: [f32; 4] = [0x1d as f32 / 255.0, 0x25 as f32 / 255.0, 0x23 as f32 / 255.0, 1.0];
+const FILL: [f32; 4] = [
+    0xe2 as f32 / 255.0,
+    0xa7 as f32 / 255.0,
+    0x2e as f32 / 255.0,
+    1.0,
+];
+const STROKE: [f32; 4] = [
+    0x1d as f32 / 255.0,
+    0x25 as f32 / 255.0,
+    0x23 as f32 / 255.0,
+    1.0,
+];
 
 // Polygon approximation of the folder silhouette in 24x24 viewBox:
 // M3 6.5 h6 l2 2.2 H21 V19 a1.5 1.5 0 0 1 -1.5 1.5 h-15 A1.5 1.5 0 0 1 3 19 Z
@@ -152,7 +162,9 @@ fn main() {
     }
     let ico_path = out_dir.join("handoffice.ico");
     let ico_file = File::create(&ico_path).expect("create handoffice.ico");
-    icon_dir.write(BufWriter::new(ico_file)).expect("write handoffice.ico");
+    icon_dir
+        .write(BufWriter::new(ico_file))
+        .expect("write handoffice.ico");
 
     // 2. 64x64 PNG
     let png_size = 64u32;

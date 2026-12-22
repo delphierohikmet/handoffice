@@ -3,7 +3,9 @@ use crate::model::{OfficeState, Question, Task};
 use crate::state::AppController;
 use crate::theme::Theme;
 use crate::ui::text_input::TextInput;
-use crate::ui::{ButtonKind, button, count_chip, inline_error, section_heading, status_text, vendor_dot};
+use crate::ui::{
+    ButtonKind, button, count_chip, inline_error, section_heading, status_text, vendor_dot,
+};
 use gpui::{AnyElement, Entity, Role, SharedString, div, prelude::*, px};
 use std::collections::HashMap;
 
@@ -15,8 +17,16 @@ pub fn render_needs_you(
     lang: Lang,
 ) -> AnyElement {
     let open_questions: Vec<&Question> = state.questions.iter().filter(|q| q.is_open()).collect();
-    let review_tasks: Vec<&Task> = state.tasks.iter().filter(|t| t.status == "review").collect();
-    let failed_tasks: Vec<&Task> = state.tasks.iter().filter(|t| t.status == "failed").collect();
+    let review_tasks: Vec<&Task> = state
+        .tasks
+        .iter()
+        .filter(|t| t.status == "review")
+        .collect();
+    let failed_tasks: Vec<&Task> = state
+        .tasks
+        .iter()
+        .filter(|t| t.status == "failed")
+        .collect();
 
     if open_questions.is_empty() && review_tasks.is_empty() && failed_tasks.is_empty() {
         return div()
@@ -56,18 +66,14 @@ pub fn render_needs_you(
         .gap(px(20.));
 
     if !open_questions.is_empty() {
-        let mut group = div()
-            .flex()
-            .flex_col()
-            .gap(px(8.))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(section_heading(i18n::t(lang, "Open questions"), theme))
-                    .child(count_chip(open_questions.len(), theme)),
-            );
+        let mut group = div().flex().flex_col().gap(px(8.)).child(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(section_heading(i18n::t(lang, "Open questions"), theme))
+                .child(count_chip(open_questions.len(), theme)),
+        );
 
         for (ix, q) in open_questions.iter().enumerate() {
             let input = question_inputs.get(&q.id).cloned();
@@ -78,18 +84,14 @@ pub fn render_needs_you(
     }
 
     if !review_tasks.is_empty() {
-        let mut group = div()
-            .flex()
-            .flex_col()
-            .gap(px(8.))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(section_heading(i18n::t(lang, "In review"), theme))
-                    .child(count_chip(review_tasks.len(), theme)),
-            );
+        let mut group = div().flex().flex_col().gap(px(8.)).child(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(section_heading(i18n::t(lang, "In review"), theme))
+                .child(count_chip(review_tasks.len(), theme)),
+        );
 
         for (ix, t) in review_tasks.iter().enumerate() {
             group = group.child(render_task_card(ix, "review", t, theme, lang));
@@ -98,18 +100,14 @@ pub fn render_needs_you(
     }
 
     if !failed_tasks.is_empty() {
-        let mut group = div()
-            .flex()
-            .flex_col()
-            .gap(px(8.))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(section_heading(i18n::t(lang, "Failed"), theme))
-                    .child(count_chip(failed_tasks.len(), theme)),
-            );
+        let mut group = div().flex().flex_col().gap(px(8.)).child(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(section_heading(i18n::t(lang, "Failed"), theme))
+                .child(count_chip(failed_tasks.len(), theme)),
+        );
 
         for (ix, t) in failed_tasks.iter().enumerate() {
             group = group.child(render_task_card(ix, "failed", t, theme, lang));
@@ -277,7 +275,11 @@ fn render_task_card(ix: usize, prefix: &str, task: &Task, theme: Theme, lang: La
                         .text_color(theme.ink)
                         .child(task.display_title().to_string()),
                 )
-                .child(status_text(i18n::t(lang, &task.status), &task.status, theme)),
+                .child(status_text(
+                    i18n::t(lang, &task.status),
+                    &task.status,
+                    theme,
+                )),
         )
         .child(
             div()
@@ -301,11 +303,11 @@ fn render_task_card(ix: usize, prefix: &str, task: &Task, theme: Theme, lang: La
                             el.child(format!("+{} -{}", ch.added, ch.removed))
                         })
                         .when(!task.warnings.is_empty(), |el| {
-                            el.child(
-                                div()
-                                    .text_color(theme.amber_ink)
-                                    .child(format!("{} {}", task.warnings.len(), i18n::t(lang, "Warnings"))),
-                            )
+                            el.child(div().text_color(theme.amber_ink).child(format!(
+                                "{} {}",
+                                task.warnings.len(),
+                                i18n::t(lang, "Warnings")
+                            )))
                         }),
                 )
                 .when(is_failed, |el| {

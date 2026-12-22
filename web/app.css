@@ -32,8 +32,21 @@
   --v-antigravity: #4a63c8;
   --v-gemini: #7a5bb0;
   --v-opencode: #5b6670;
+  --v-cursor: #1f7a8c;
+  --v-copilot: #8e4c72;
+  --v-aider: #5c7a29;
   --v-human: #4f5d57;
   --v-any: #5b6670;
+
+  /* Diff colors */
+  --diff-add-bg: #e7f4ec;
+  --diff-add-ink: #1a5233;
+  --diff-add-border: #8bc4a2;
+  --diff-del-bg: #fae9e7;
+  --diff-del-ink: #8a2618;
+  --diff-del-border: #df9a91;
+  --diff-hunk-bg: #edf1ef;
+  --diff-hunk-ink: #41514b;
 
   /* Statuses (high contrast on light paper) */
   --st-working: #2f7d6b;
@@ -91,6 +104,19 @@
   --st-done: #6ec496;
   --st-stalled: #f08e7a;
   --st-error: #f28585;
+
+  --v-cursor: #4fb3c6;
+  --v-copilot: #cc83ad;
+  --v-aider: #90b454;
+
+  --diff-add-bg: #182b22;
+  --diff-add-ink: #8cdcb0;
+  --diff-add-border: #2e6648;
+  --diff-del-bg: #2f1b19;
+  --diff-del-ink: #f49b90;
+  --diff-del-border: #78352d;
+  --diff-hunk-bg: #232f2b;
+  --diff-hunk-ink: #9eb1a9;
 }
 
 *,
@@ -193,6 +219,15 @@ textarea {
 }
 .vendor-opencode {
   --vendor-color: var(--v-opencode);
+}
+.vendor-cursor {
+  --vendor-color: var(--v-cursor);
+}
+.vendor-copilot {
+  --vendor-color: var(--v-copilot);
+}
+.vendor-aider {
+  --vendor-color: var(--v-aider);
 }
 .vendor-human {
   --vendor-color: var(--v-human);
@@ -891,7 +926,7 @@ textarea {
   text-align: left;
   padding: 7px 9px;
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent-amber);
+  border-color: var(--accent-amber);
   border-radius: var(--radius-sm);
   background: var(--bg-paper);
   cursor: pointer;
@@ -1185,18 +1220,18 @@ textarea {
 .handoff-card {
   background: var(--bg-paper);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--accent-amber);
+  border-color: var(--accent-amber);
   border-radius: var(--radius-md);
   padding: 16px 18px;
   min-width: 0;
 }
 
 .handoff-card.is-done {
-  border-left-color: var(--st-done);
+  border-color: var(--st-done);
 }
 
 .handoff-card.is-declined {
-  border-left-color: var(--border-strong);
+  border-color: var(--border-strong);
   opacity: 0.88;
 }
 
@@ -1260,7 +1295,7 @@ textarea {
 .rules-stamp {
   background: var(--rule-bg);
   border: 1.5px solid var(--rule-border);
-  border-left: 4px solid var(--rule-red);
+  border-color: var(--rule-red);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   margin-bottom: 14px;
@@ -1826,7 +1861,7 @@ textarea {
   padding: 8px 10px;
   background: var(--rule-bg);
   border: 1px solid var(--rule-border);
-  border-left: 3px solid var(--rule-red);
+  border-color: var(--rule-red);
   color: var(--rule-red);
   font-size: var(--text-sm);
   border-radius: var(--radius-sm);
@@ -2395,7 +2430,7 @@ dialog.replay button.primary:hover:not(:disabled) {
     bottom: 0;
     z-index: 40;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     min-height: var(--mobile-tabs-h);
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--bg-paper);

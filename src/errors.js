@@ -19,4 +19,15 @@ export function optional(value = '') {
   check(typeof value === 'string', 'Expected text')
   return value
 }
-export const vendors = ['claude', 'codex', 'antigravity', 'gemini', 'opencode']
+export const labels = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  antigravity: 'Antigravity',
+  gemini: 'Gemini CLI',
+  opencode: 'OpenCode',
+  cursor: 'Cursor',
+  copilot: 'Copilot CLI',
+  aider: 'Aider',
+}
+export const names = labels
+export const vendors = Object.keys(labels)

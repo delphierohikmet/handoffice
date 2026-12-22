@@ -40,7 +40,10 @@ pub fn parse_node_version(output: &str) -> Option<(u32, u32, u32)> {
     let major = parts.next()?.parse::<u32>().ok()?;
     let minor = parts.next()?.parse::<u32>().ok()?;
     let patch_raw = parts.next().unwrap_or("0");
-    let patch_digits: String = patch_raw.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let patch_digits: String = patch_raw
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
     let patch = if patch_digits.is_empty() {
         0
     } else {
@@ -474,7 +477,9 @@ mod tests {
             Some(UrlMatch::Started("http://127.0.0.1:4747".into()))
         );
         assert_eq!(
-            extract_office_url("Port 4747 is taken. Handoffice may already be open at http://127.0.0.1:4747, or pick another port."),
+            extract_office_url(
+                "Port 4747 is taken. Handoffice may already be open at http://127.0.0.1:4747, or pick another port."
+            ),
             Some(UrlMatch::AlreadyOpen("http://127.0.0.1:4747".into()))
         );
         assert_eq!(extract_office_url("no url here"), None);
