@@ -175,11 +175,11 @@
 }
 
 .needs-item.needs-failed {
-  border-left: 3px solid var(--rule-red);
+  border-color: var(--rule-red);
 }
 
 .needs-item.needs-review {
-  border-left: 3px solid var(--st-waiting);
+  border-color: var(--st-waiting);
 }
 
 .needs-item-main {
@@ -228,7 +228,7 @@
   padding: 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--st-waiting);
+  border-color: var(--st-waiting);
   border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
@@ -485,7 +485,7 @@
 }
 
 .task-col.is-attention {
-  border-top: 3px solid var(--rule-red);
+  border-color: var(--rule-red);
 }
 
 .task-col-head {
@@ -531,16 +531,16 @@
 
 .task-card.task-st-running,
 .task-card.task-st-checking {
-  border-left: 3px solid var(--st-working);
+  border-color: var(--st-working);
 }
 
 .task-card.task-st-asking,
 .task-card.task-st-review {
-  border-left: 3px solid var(--st-waiting);
+  border-color: var(--st-waiting);
 }
 
 .task-card.task-st-failed {
-  border-left: 3px solid var(--rule-red);
+  border-color: var(--rule-red);
 }
 
 .task-card-top {
@@ -724,8 +724,7 @@
 
 .warnings-band {
   background: var(--rule-bg);
-  border-color: var(--rule-border);
-  border-left: 4px solid var(--rule-red);
+  border-color: var(--rule-red);
 }
 
 .warnings-list {
@@ -776,7 +775,7 @@
 }
 
 .thread-human {
-  border-left: 3px solid var(--ink);
+  border-color: var(--ink);
   background: var(--bg-paper);
 }
 

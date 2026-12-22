@@ -286,7 +286,7 @@ a.soon:hover { background: var(--pine); }
 .step-num {
   font: 600 clamp(2rem, 3.2vw, 2.8rem)/1 var(--display);
   letter-spacing: -.04em;
-  color: var(--amber-deep);
+  color: #8A5A00;
 }
 .step-grid h3 {
   font-size: clamp(1.5rem, 2.3vw, 2.05rem);
@@ -370,8 +370,7 @@ a.soon:hover { background: var(--pine); }
   gap: 6px;
   padding: 16px 18px;
   border-radius: 14px;
-  border: 1px solid var(--rule-line);
-  border-inline-start: 4px solid var(--rule);
+  border: 1.5px solid var(--rule);
   background: var(--rule-bg);
 }
 .rule-badge {
