@@ -45,7 +45,7 @@ pub fn system_lang() -> Lang {
                 }
             }
         }
-        return Lang::En;
+        Lang::En
     }
 }
 
