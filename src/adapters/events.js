@@ -1,6 +1,8 @@
 import path from 'node:path'
 
-export const names = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity', gemini: 'Gemini CLI', opencode: 'OpenCode' }
+import { labels as names } from '../errors.js'
+import { meter } from './meter.js'
+export { names }
 export const base = (file) => (typeof file === 'string' ? path.win32.basename(file) : '')
 const short = (value) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 240) : '')
 export function parse(raw) {
@@ -30,6 +32,9 @@ export function record(vendor, id, parentId = null) {
     plan: [],
     report: '',
     spans: [],
+    usage: { input: 0, cached: 0, output: 0 },
+    usageDaily: {},
+    limits: [],
     stepCount: 0,
   }
 }
@@ -122,6 +127,26 @@ const content = (c) =>
         .join(' ')
     : short(c)
 export function feed(a, j) {
+  if (a.vendor === 'copilot') {
+    const d = j.data
+    if (!d || j.checkpoint || j.agentId) return
+    const at = Date.parse(j.timestamp)
+    if (!Number.isFinite(at)) return
+    stamp(a, at)
+    if (j.type === 'session.start') {
+      a.id = short(d.sessionId) || a.id
+      if (typeof d.context?.cwd === 'string') a.cwd = d.context.cwd
+    } else if (j.type === 'user.message') {
+      a.task = asked(d.content)
+      a.status = 'working'
+    } else if (j.type === 'assistant.message') step(a, at, short(d.content), 'say')
+    else if (j.type === 'assistant.usage') {
+      a.model = short(d.model) || a.model
+      meter(a, j, at)
+    } else if (j.type === 'session.error') a.status = 'error'
+    else if (['session.idle', 'session.shutdown'].includes(j.type)) a.status = 'waiting'
+    return
+  }
   const p = j.payload || j.message || j
   const type = j.type
   if (type === 'session_meta' || (a.vendor === 'gemini' && j.sessionId && j.startTime)) {
@@ -137,6 +162,7 @@ export function feed(a, j) {
   const at = typeof j.timestamp === 'number' ? j.timestamp : Date.parse(j.timestamp || j.created_at)
   if (!Number.isFinite(at)) return
   stamp(a, at)
+  meter(a, j, at)
   if (type === 'event_msg') {
     if (['error', 'turn_aborted'].includes(p.type)) a.status = 'error'
     if (p.type === 'task_started') a.status = 'working'

@@ -1,13 +1,15 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { EventEmitter } from 'node:events'
+import { openSync, readSync, closeSync, fstatSync } from 'node:fs'
+import { RUNNERS } from './runners.js'
+import { redact } from './redact.js'
 import { readFileSync, readdirSync, mkdirSync, statSync, appendFileSync, accessSync, constants } from 'node:fs'
 import { join, delimiter, isAbsolute, dirname, resolve, basename } from 'node:path'
 import { atomic, newId } from './stores/files.js'
 import { check, optional, required } from './errors.js'
 
-function command(vendor) {
-  const name = { claude: 'claude', codex: 'codex', antigravity: 'agy' }[vendor]
-  if (typeof name !== 'string') return
+function command(name) {
+  if (!name) return
   for (const dir of (process.env.PATH ?? '').split(delimiter)) {
     if (!isAbsolute(dir)) continue
     for (const ext of process.platform === 'win32' ? ['.exe', '.cmd'] : ['']) {
@@ -29,10 +31,43 @@ function command(vendor) {
   }
 }
 const actor = (vendor) => ({ kind: 'agent', name: vendor })
-export class Jobs {
-  constructor(home, { handoffs, resolveCommand = command }) {
+function tail(path, bytes) {
+  const fd = openSync(path, 'r')
+  try {
+    const size = fstatSync(fd).size
+    const data = Buffer.alloc(Math.min(bytes, size))
+    return data.toString('utf8', 0, readSync(fd, data, 0, data.length, size - data.length))
+  } finally {
+    closeSync(fd)
+  }
+}
+
+// Preserve stream headers and the final JSON events. The full transcript stays on disk.
+function capture() {
+  const max = 4 * 1024 * 1024
+  let head = '',
+    end = ''
+  let clipped = false
+  return (chunk) => {
+    if (chunk === undefined) return clipped ? head + '\n[output clipped]\n' + end : head + end
+    const take = Math.min(65536 - head.length, chunk.length)
+    head += chunk.slice(0, take)
+    end += chunk.slice(take)
+    if (end.length > max + 262144) {
+      clipped = true
+      end = end.slice(-max)
+    }
+  }
+}
+
+export class Jobs extends EventEmitter {
+  constructor(home, { handoffs, resolveCommand, runners = RUNNERS, mcp = null, max = 3 } = {}) {
+    super()
+    this.max = max
+    this.runners = { ...runners }
+    this.mcp = mcp
     this.handoffs = handoffs
-    this.resolveCommand = resolveCommand
+    this.resolveCommand = resolveCommand ?? ((vendor) => command(this.runners[vendor].command))
     this.running = new Map()
     this.jobs = new Map()
     this.dir = join(home, 'jobs')
@@ -46,6 +81,7 @@ export class Jobs {
         continue
       }
       if (j?.id !== id) continue
+      j = { taskId: null, mode: 'write', sessionId: null, costUsd: null, usage: null, limit: null, ...j }
       this.jobs.set(id, j)
       if (j.status === 'running') {
         Object.assign(j, { status: 'lost', endedAt: Date.now() })
@@ -59,127 +95,164 @@ export class Jobs {
   }
   /** A run that did not finish must not keep the handoff: someone else should be able to take it. */
   giveBack(j) {
-    if (j.status === 'done' || !j.handoffId) return
+    if (j.taskId || j.status === 'done' || !j.handoffId) return
     try {
       const h = this.handoffs.get(j.handoffId)
       if (h.status === 'accepted' && h.acceptedBy === j.vendor) this.handoffs.reopen(h.id)
     } catch {}
   }
-  list() {
+  list(limit = 20) {
     return [...this.jobs.values()]
       .sort((a, b) => b.startedAt - a.startedAt)
-      .slice(0, 20)
-      .map((j) => ({ ...j }))
+      .slice(0, limit)
+      .map((j) => structuredClone(j))
+  }
+  get(id) {
+    check(this.jobs.has(id), 'Job not found', 404)
+    return structuredClone(this.jobs.get(id))
+  }
+  log(id, { bytes = 65536 } = {}) {
+    this.get(id)
+    check(Number.isSafeInteger(bytes) && bytes >= 0, 'Invalid byte count')
+    try {
+      return redact(tail(join(this.dir, id, 'output.log'), Math.min(bytes, 1024 * 1024)))
+    } catch (e) {
+      if (e.code === 'ENOENT') return ''
+      throw e
+    }
   }
   runnable(v) {
-    return ['claude', 'codex', 'antigravity'].includes(v) && !!this.resolveCommand(v)
+    return typeof v === 'string' && Object.hasOwn(this.runners, v) && !!this.resolveCommand(v)
   }
-  start({ vendor, cwd, prompt = '', handoffId = null }, folders) {
-    check(this.running.size < 3, 'Three jobs already running', 409)
+  end(j) {
+    this.running.delete(j.id)
+    j.endedAt = Date.now()
+    this.save(j)
+    this.giveBack(j)
+    this.emit('end', this.get(j.id))
+  }
+  start({ vendor, cwd, prompt = '', handoffId = null, taskId = null, resume = null, mode = 'write', model }, folders) {
+    check(this.running.size < this.max, 'Job capacity reached', 409)
     check(
-      folders.some((f) => f.path === required(cwd)) && isAbsolute(cwd) && statSync(cwd, { throwIfNoEntry: false })?.isDirectory(),
+      isAbsolute(required(cwd)) &&
+        (folders === null || folders?.some((f) => f.path === cwd)) &&
+        statSync(cwd, { throwIfNoEntry: false })?.isDirectory(),
       'Unknown folder',
     )
     check(this.runnable(vendor), 'Agent unavailable', 409)
-    const [exe, ...args] = this.resolveCommand(vendor)
+    const runner = this.runners[vendor]
+    check(mode === 'write' || mode === 'read', 'Invalid mode')
+    if (resume !== null) check(runner.canResume && !required(resume).startsWith('-'), 'Invalid or unsupported resume')
+    if (model != null) check(!required(model).startsWith('-'), 'Invalid model')
+    if (taskId !== null) required(taskId)
+    const [exe, ...prefix] = this.resolveCommand(vendor)
     optional(prompt)
-    if (handoffId !== null) prompt = [this.handoffs.brief(handoffId), prompt].filter(Boolean).join('\n\n')
+    const standalone = taskId === null && handoffId !== null
+    if (standalone) prompt = [this.handoffs.brief(handoffId), prompt].filter(Boolean).join('\n\n')
     required(prompt)
     const id = newId('j'),
       dir = join(this.dir, id),
       report = join(dir, 'report.md')
     mkdirSync(dir)
     atomic(join(dir, 'brief.md'), prompt)
-    if (vendor === 'claude') args.push('-p', '--permission-mode', 'acceptEdits', '--output-format', 'json', '--session-id', randomUUID())
-    if (vendor === 'codex') args.push('exec', '--sandbox', 'workspace-write', '--skip-git-repo-check', '-C', cwd, '-o', report, '-')
-    if (vendor === 'antigravity') {
-      prompt += '\n\nThis is a background run: use your file tools. Shell commands are refused here, so list any that a person should run.'
-      atomic(join(dir, 'brief.md'), prompt)
-      const long = Buffer.byteLength(prompt) > 6000 || prompt.startsWith('-')
-      args.push(
-        '-p',
-        long ? 'Read and follow the task in ' + join(dir, 'brief.md') : prompt,
-        '--mode',
-        'accept-edits',
-        '--output-format',
-        'json',
-      )
-      if (long) args.push('--add-dir', dir)
-    }
-    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^CLAUDE(?:CODE$|_CODE_)/i.test(k)))
-    if (handoffId) this.handoffs.accept(handoffId, actor(vendor))
+    const taskEnv = taskId ? { HANDOFFICE_TASK: taskId } : {}
+    const mcp = this.mcp && { command: this.mcp.command, args: [...this.mcp.args, '--client', vendor], env: taskEnv }
+    const { args, stdin, newSessionId } = runner.build({ cwd, prompt, dir, report, resume, mode, mcp, model })
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(?:CLAUDECODE$|CLAUDE_CODE_|HANDOFFICE_TASK$)/i.test(k)))
+    Object.assign(env, taskEnv)
     const j = {
       id,
       vendor,
       cwd,
       prompt,
       handoffId,
+      taskId,
+      mode,
+      model: model ?? null,
+      sessionId: resume ?? newSessionId ?? null,
+      costUsd: null,
+      usage: null,
+      limit: null,
       status: 'running',
       startedAt: Date.now(),
       endedAt: null,
       result: '',
     }
-    this.save(j)
+    if (standalone) this.handoffs.accept(handoffId, actor(vendor))
+    try {
+      this.save(j)
+    } catch (e) {
+      this.giveBack(j)
+      throw e
+    }
     this.jobs.set(id, j)
-    let stdout = '',
-      stderr = ''
+    const stdout = capture(),
+      stderr = capture()
     const finish = (code, error) => {
-      if (!this.running.delete(id)) return
+      if (!this.running.has(id)) return
       try {
-        let result = stdout.trim()
-        if (code === 0 && vendor === 'codex') result = readFileSync(report, 'utf8').trim()
-        if (vendor !== 'codex') {
-          try {
-            const data = JSON.parse(stdout)
-            result = data.result ?? data.response ?? result
-            if (data.is_error) code = 1
-            // agy reports SUCCESS with an empty answer when a tool it needed was refused.
-            if (!result && data.denied_actions?.length) {
-              code = 1
-              const names = [...new Set(data.denied_actions.map((a) => a.display_name ?? a.action))].join(', ')
-              stderr = 'Stopped without finishing: it needed permission for ' + names + ', and nobody can approve that in a background run.'
-            }
-          } catch {}
-        }
-        j.result = String(error?.message || (code !== 0 && stderr.trim()) || result || 'Exit code ' + code)
-        j.status = code === 0 ? 'done' : 'error'
-        if (vendor !== 'codex') atomic(report, j.result)
-        if (j.status === 'done' && handoffId && this.handoffs.get(handoffId).status === 'accepted') {
+        if (error) throw error
+        const parsed = runner.parse({
+          code,
+          stdout: stdout(),
+          stderr: stderr(),
+          report: statSync(report, { throwIfNoEntry: false })?.isFile() ? tail(report, 4194304) : '',
+        })
+        j.result = String(parsed.result ?? '')
+        j.sessionId = parsed.sessionId || j.sessionId
+        j.costUsd = parsed.costUsd ?? null
+        j.usage = parsed.usage ?? null
+        j.limit = parsed.limit ?? null
+        j.status = code === 0 && parsed.ok && !j.limit ? 'done' : 'error'
+        atomic(report, j.result)
+        if (standalone && j.status === 'done' && this.handoffs.get(handoffId).status === 'accepted') {
           this.handoffs.complete(handoffId, { result: j.result }, actor(vendor))
         }
       } catch (e) {
         j.status = 'error'
         j.result = e.message
       }
-      j.endedAt = Date.now()
-      this.save(j)
-      this.giveBack(j)
+      this.end(j)
     }
     let child
     try {
-      child = spawn(exe, args, { cwd, env, windowsHide: true, detached: process.platform !== 'win32' })
+      child = spawn(exe, [...prefix, ...args], { cwd, env, windowsHide: true, detached: process.platform !== 'win32' })
     } catch (e) {
-      Object.assign(j, { status: 'error', endedAt: Date.now(), result: e.message })
-      this.save(j)
-      this.giveBack(j)
-      return { ...j }
+      j.status = 'error'
+      j.result = e.message
+      this.end(j)
+      return this.get(id)
     }
     this.running.set(id, child)
     child.on('error', (e) => finish(null, e))
     child.on('close', (code) => finish(code))
     child.stdin.on('error', () => {})
+    let pending = ''
     for (const stream of [child.stdout, child.stderr])
       stream.setEncoding('utf8').on('data', (chunk) => {
         try {
-          appendFileSync(join(dir, 'output.log'), chunk)
+          appendFileSync(join(dir, 'output.log'), chunk, { mode: 0o600 })
         } catch (e) {
-          stderr = e.message
+          stderr(e.message)
         }
-        if (stream === child.stdout) stdout += chunk
-        else stderr += chunk
+        if (stream === child.stderr) return stderr(chunk)
+        stdout(chunk)
+        if (j.sessionId || !runner.sessionId || !this.running.has(id)) return
+        const lines = (pending + chunk).split('\n')
+        pending = lines.pop().slice(-65536)
+        for (const line of lines) {
+          try {
+            const session = runner.sessionId(line)
+            if (session) {
+              j.sessionId = session
+              this.save(j)
+              break
+            }
+          } catch {}
+        }
       })
-    child.stdin.end(vendor === 'antigravity' ? '' : prompt)
-    return { ...j }
+    child.stdin.end(stdin)
+    return this.get(id)
   }
   stop(id) {
     const child = this.running.get(id)
@@ -197,13 +270,10 @@ export class Jobs {
           if (e.code !== 'ESRCH') throw e
         }
     }
-    this.running.delete(id)
     const j = this.jobs.get(id)
     j.status = 'stopped'
-    j.endedAt = Date.now()
-    this.save(j)
-    this.giveBack(j)
-    return { ...j }
+    this.end(j)
+    return this.get(id)
   }
   close() {
     const errors = []
