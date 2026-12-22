@@ -44,7 +44,6 @@ pub struct AppView {
     reject_input: Entity<TextInput>,
     new_task_prompt: Entity<TextInput>,
     question_inputs: HashMap<String, Entity<TextInput>>,
-    tasks_scroll: UniformListScrollHandle,
     diff_scroll: UniformListScrollHandle,
     nt_folder: String,
     nt_vendor: String,
@@ -115,7 +114,6 @@ impl AppView {
             reject_input,
             new_task_prompt,
             question_inputs: HashMap::new(),
-            tasks_scroll: UniformListScrollHandle::new(),
             diff_scroll: UniformListScrollHandle::new(),
             nt_folder: String::new(),
             nt_vendor: String::new(),
@@ -686,12 +684,7 @@ impl Render for AppView {
                     theme,
                     lang,
                 };
-                render_tasks_view(
-                    &ctrl.state.tasks,
-                    ctrl.selected_task_id.as_deref(),
-                    &self.tasks_scroll,
-                    props,
-                )
+                render_tasks_view(&ctrl.state.tasks, ctrl.selected_task_id.as_deref(), props)
             }
             NavSection::Office => render_office_view(&ctrl.state.agents, theme, lang),
         };

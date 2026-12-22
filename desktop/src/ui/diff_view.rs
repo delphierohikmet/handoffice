@@ -105,7 +105,7 @@ pub fn render_diff_section(
     })
     .track_scroll(scroll_handle)
     .w_full()
-    .h(px(360.));
+    .h(px((count as f32 * 22.).min(360.)));
 
     div()
         .flex()
@@ -151,7 +151,7 @@ fn render_diff_row(ix: usize, row: &DiffRow, theme: Theme, lang: Lang) -> AnyEle
         } => div()
             .id(("diff-row", ix))
             .w_full()
-            .h(px(24.))
+            .h(px(22.))
             .px(px(8.))
             .flex()
             .items_center()
@@ -162,7 +162,11 @@ fn render_diff_row(ix: usize, row: &DiffRow, theme: Theme, lang: Lang) -> AnyEle
             .text_size(px(12.))
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .text_color(theme.ink)
-            .child(div().truncate().child(format!("{path}  ({status})")))
+            .child(
+                div()
+                    .truncate()
+                    .child(format!("{path}  ({})", i18n::t(lang, status))),
+            )
             .child(
                 div()
                     .flex_none()
@@ -198,7 +202,7 @@ fn render_diff_row(ix: usize, row: &DiffRow, theme: Theme, lang: Lang) -> AnyEle
         DiffRow::Added { new_line, text } => div()
             .id(("diff-row", ix))
             .w_full()
-            .h(px(20.))
+            .h(px(22.))
             .flex()
             .items_center()
             .bg(theme.diff_add_bg)
@@ -220,7 +224,7 @@ fn render_diff_row(ix: usize, row: &DiffRow, theme: Theme, lang: Lang) -> AnyEle
         DiffRow::Removed { old_line, text } => div()
             .id(("diff-row", ix))
             .w_full()
-            .h(px(20.))
+            .h(px(22.))
             .flex()
             .items_center()
             .bg(theme.diff_del_bg)
@@ -246,7 +250,7 @@ fn render_diff_row(ix: usize, row: &DiffRow, theme: Theme, lang: Lang) -> AnyEle
         } => div()
             .id(("diff-row", ix))
             .w_full()
-            .h(px(20.))
+            .h(px(22.))
             .flex()
             .items_center()
             .bg(theme.bg_paper)

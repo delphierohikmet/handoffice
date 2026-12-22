@@ -122,5 +122,10 @@
   "Attached to running office": "Çalışan ofise bağlandı",
   "Unknown error": "Bilinmeyen hata",
   "Changing phone access restarts the office and stops the tasks that are running.": "Telefon erişimini değiştirmek ofisi yeniden başlatır ve süren işleri durdurur.",
-  "Restart anyway": "Yine de yeniden başlat"
+  "Restart anyway": "Yine de yeniden başlat",
+  "Files": "Dosya",
+  "modified": "değişti",
+  "added": "yeni",
+  "deleted": "silindi",
+  "renamed": "adı değişti"
 }

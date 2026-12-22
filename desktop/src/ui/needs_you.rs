@@ -5,6 +5,7 @@ use crate::theme::Theme;
 use crate::ui::text_input::TextInput;
 use crate::ui::{
     ButtonKind, button, count_chip, inline_error, section_heading, status_text, vendor_dot,
+    vendor_label,
 };
 use gpui::{AnyElement, Entity, Role, SharedString, div, prelude::*, px};
 use std::collections::HashMap;
@@ -130,6 +131,7 @@ fn render_question_card(
     let mut card = div()
         .id(("question-card", ix))
         .role(Role::ListItem)
+        .aria_label(SharedString::from(q.text.clone()))
         .p(px(14.))
         .rounded(px(4.))
         .bg(theme.bg_paper)
@@ -150,9 +152,9 @@ fn render_question_card(
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .text_color(theme.ink)
                         .child(if q.project.is_empty() {
-                            q.vendor.clone()
+                            vendor_label(&q.vendor).to_string()
                         } else {
-                            format!("{} · {}", q.vendor, q.project)
+                            format!("{} · {}", vendor_label(&q.vendor), q.project)
                         }),
                 )
                 .when_some(q.task_id.clone(), |el, tid| {
@@ -242,6 +244,7 @@ fn render_task_card(ix: usize, prefix: &str, task: &Task, theme: Theme, lang: La
     div()
         .id(SharedString::from(format!("ny-task-{prefix}-{ix}")))
         .role(Role::ListItem)
+        .aria_label(SharedString::from(task.display_title().to_string()))
         .p(px(12.))
         .rounded(px(4.))
         .bg(theme.bg_paper)
@@ -254,6 +257,8 @@ fn render_task_card(ix: usize, prefix: &str, task: &Task, theme: Theme, lang: La
         .flex()
         .flex_col()
         .gap(px(6.))
+        .tab_stop(true)
+        .focus_visible(move |s| s.border_1().border_color(theme.ink))
         .cursor_pointer()
         .hover(move |s| s.bg(theme.bg_surface))
         .on_click(move |_, _, cx| {
@@ -295,9 +300,9 @@ fn render_task_card(ix: usize, prefix: &str, task: &Task, theme: Theme, lang: La
                         .text_size(px(12.))
                         .text_color(theme.ink_muted)
                         .child(if task.project.is_empty() {
-                            task.display_vendor().to_string()
+                            vendor_label(task.display_vendor()).to_string()
                         } else {
-                            format!("{} · {}", task.display_vendor(), task.project)
+                            format!("{} · {}", vendor_label(task.display_vendor()), task.project)
                         })
                         .when_some(task.changes.as_ref(), |el, ch| {
                             el.child(format!("+{} -{}", ch.added, ch.removed))

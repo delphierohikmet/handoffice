@@ -1,7 +1,7 @@
 use crate::i18n::{self, Lang};
 use crate::model::Agent;
 use crate::theme::Theme;
-use crate::ui::{count_chip, section_heading, status_text, vendor_dot};
+use crate::ui::{count_chip, section_heading, status_text, vendor_dot, vendor_label};
 use gpui::{AnyElement, Role, div, prelude::*, px};
 
 pub fn render_office_view(agents: &[Agent], theme: Theme, lang: Lang) -> AnyElement {
@@ -53,10 +53,11 @@ pub fn render_office_view(agents: &[Agent], theme: Theme, lang: Lang) -> AnyElem
 
     for (ix, a) in agents.iter().enumerate() {
         let name = if a.name.trim().is_empty() {
-            a.vendor.clone()
+            vendor_label(&a.vendor).to_string()
         } else {
             a.name.clone()
         };
+        let same = name == vendor_label(&a.vendor);
         let step = if !a.now.trim().is_empty() {
             a.now.as_str()
         } else {
@@ -67,6 +68,7 @@ pub fn render_office_view(agents: &[Agent], theme: Theme, lang: Lang) -> AnyElem
             div()
                 .id(("agent-row", ix))
                 .role(Role::ListItem)
+                .aria_label(gpui::SharedString::from(name.clone()))
                 .p(px(12.))
                 .rounded(px(4.))
                 .bg(theme.bg_paper)
@@ -88,12 +90,14 @@ pub fn render_office_view(agents: &[Agent], theme: Theme, lang: Lang) -> AnyElem
                                 .text_color(theme.ink)
                                 .child(name),
                         )
-                        .child(
-                            div()
-                                .text_size(px(12.))
-                                .text_color(theme.ink_subtle)
-                                .child(a.vendor.clone()),
-                        )
+                        .when(!same, |el| {
+                            el.child(
+                                div()
+                                    .text_size(px(12.))
+                                    .text_color(theme.ink_subtle)
+                                    .child(vendor_label(&a.vendor).to_string()),
+                            )
+                        })
                         .when_some(a.computer.as_deref().filter(|c| !c.is_empty()), |el, c| {
                             el.child(
                                 div()

@@ -3,7 +3,7 @@ use crate::model::{Folder, NewTaskInput};
 use crate::state::{AppController, ModalKind};
 use crate::theme::Theme;
 use crate::ui::text_input::TextInput;
-use crate::ui::{ButtonKind, button, inline_error, vendor_dot};
+use crate::ui::{ButtonKind, button, inline_error, vendor_dot, vendor_label};
 use gpui::{AnyElement, Entity, PathPromptOptions, Role, SharedString, div, prelude::*, px};
 
 pub struct NewTaskModalProps<'a> {
@@ -56,6 +56,8 @@ pub fn render_new_task_modal(
                 } else {
                     theme.ink
                 })
+                .tab_stop(true)
+                .focus_visible(move |s| s.border_1().border_color(theme.ink))
                 .cursor_pointer()
                 .on_click(move |_, _, cx| {
                     cb(path_val.clone(), cx);
@@ -99,6 +101,8 @@ pub fn render_new_task_modal(
         vendor_list = vendor_list.child(
             div()
                 .id(("nt-vendor", ix))
+                .role(Role::RadioButton)
+                .aria_label(SharedString::from(vendor_label(v).to_string()))
                 .px(px(9.))
                 .py(px(5.))
                 .rounded(px(3.))
@@ -119,12 +123,14 @@ pub fn render_new_task_modal(
                     gpui::FontWeight::NORMAL
                 })
                 .text_color(theme.ink)
+                .tab_stop(true)
+                .focus_visible(move |s| s.border_1().border_color(theme.ink))
                 .cursor_pointer()
                 .on_click(move |_, _, cx| {
                     cb(v_val.clone(), cx);
                 })
                 .child(vendor_dot(v, theme))
-                .child(v.clone()),
+                .child(vendor_label(v).to_string()),
         );
     }
 

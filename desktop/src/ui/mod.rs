@@ -83,6 +83,21 @@ pub fn button(
         .child(label)
 }
 
+/// The name people know an agent by. Agents added by plugins keep their own.
+pub fn vendor_label(vendor: &str) -> &str {
+    match vendor {
+        "claude" => "Claude Code",
+        "codex" => "Codex",
+        "antigravity" => "Antigravity",
+        "gemini" => "Gemini CLI",
+        "opencode" => "OpenCode",
+        "cursor" => "Cursor",
+        "copilot" => "Copilot CLI",
+        "aider" => "Aider",
+        other => other,
+    }
+}
+
 pub fn vendor_dot(vendor: &str, theme: Theme) -> Div {
     div()
         .size(px(9.))

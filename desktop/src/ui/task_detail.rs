@@ -4,7 +4,9 @@ use crate::state::AppController;
 use crate::theme::Theme;
 use crate::ui::diff_view;
 use crate::ui::text_input::TextInput;
-use crate::ui::{ButtonKind, button, inline_error, section_heading, status_text, vendor_dot};
+use crate::ui::{
+    ButtonKind, button, inline_error, section_heading, status_text, vendor_dot, vendor_label,
+};
 use gpui::{AnyElement, Entity, UniformListScrollHandle, div, prelude::*, px};
 
 pub struct TaskDetailProps<'a> {
@@ -271,7 +273,7 @@ pub fn render_task_detail(props: TaskDetailProps<'_>) -> AnyElement {
                 .child(format!(
                     "{}: {}",
                     i18n::t(lang, "Agent"),
-                    task.display_vendor()
+                    vendor_label(task.display_vendor())
                 ))
                 .when(!task.project.is_empty(), |el| {
                     el.child(format!("{}: {}", i18n::t(lang, "Project"), task.project))
@@ -280,7 +282,13 @@ pub fn render_task_detail(props: TaskDetailProps<'_>) -> AnyElement {
                     el.child(format!("{}: {b}", i18n::t(lang, "Branch")))
                 })
                 .when_some(task.changes.as_ref(), |el, ch| {
-                    el.child(format!("{} files  +{} -{}", ch.files, ch.added, ch.removed))
+                    el.child(format!(
+                        "{}: {}  +{} -{}",
+                        i18n::t(lang, "Files"),
+                        ch.files,
+                        ch.added,
+                        ch.removed
+                    ))
                 }),
         )
         .child(action_bar);
@@ -560,9 +568,9 @@ pub fn render_task_detail(props: TaskDetailProps<'_>) -> AnyElement {
             } else if entry.from == "system" {
                 i18n::t(lang, "System").to_string()
             } else if !entry.by.is_empty() {
-                entry.by.clone()
+                vendor_label(&entry.by).to_string()
             } else {
-                entry.from.clone()
+                vendor_label(&entry.from).to_string()
             };
             let is_waiting = entry.state == "waiting";
             thread_box = thread_box.child(

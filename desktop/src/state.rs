@@ -298,7 +298,9 @@ impl AppController {
                 cx.global_mut::<AppController>().status = ConnectionStatus::Reconnecting(reason);
                 Self::notify_view(cx);
             }
-            StreamEvent::State(next) => {
+            StreamEvent::State(mut next) => {
+                // Finished sessions of the day belong to history, not to the list of who is here.
+                next.agents.retain(|a| a.status != "done");
                 let (events, lang, refresh_task) = {
                     let ctrl = cx.global_mut::<AppController>();
                     ctrl.status = ConnectionStatus::Connected;

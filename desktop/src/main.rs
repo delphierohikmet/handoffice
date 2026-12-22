@@ -40,7 +40,12 @@ fn main() {
     loaded_prefs.start_on_login = autostart::is_enabled();
     let initial_lang = i18n::resolve_lang(None);
 
-    let app = application();
+    // Closing the window leaves the office in the tray; without a tray it means quitting.
+    let app = application().with_quit_mode(if tray::HAS_TRAY {
+        gpui::QuitMode::Explicit
+    } else {
+        gpui::QuitMode::LastWindowClosed
+    });
     app.on_reopen(|cx| {
         AppController::open_or_focus_window(cx);
     });
