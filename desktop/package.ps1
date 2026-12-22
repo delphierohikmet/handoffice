@@ -37,7 +37,16 @@ foreach ($item in @('bin', 'src', 'web', 'package.json', 'LICENSE')) {
     Copy-Item -Recurse -Force $src (Join-Path $CoreDir $item)
 }
 
-Compress-Archive -Path $OutDir -DestinationPath $ZipPath -Force
+# A virus scanner may still hold the files that were just copied.
+for ($try = 1; ; $try++) {
+    try {
+        Compress-Archive -Path $OutDir -DestinationPath $ZipPath -Force -ErrorAction Stop
+        break
+    } catch {
+        if ($try -ge 5) { throw }
+        Start-Sleep -Seconds 2
+    }
+}
 
 $exeSize = (Get-Item (Join-Path $OutDir 'handoffice-desktop.exe')).Length
 $zipSize = (Get-Item $ZipPath).Length
