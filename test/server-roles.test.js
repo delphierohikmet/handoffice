@@ -192,3 +192,27 @@ test('linked owner state respects local viewer restrictions', async (t) => {
   const result = await (await call('GET computers/x/api/state', 'viewer')).json()
   assert.deepEqual(result, { agents: [], computers: [], settings: { projects: {} }, plugins: [] })
 })
+
+test('another office can speak for a lesser person, never for a greater one', async (t) => {
+  const { call } = await setup(t)
+  const as = (role) => ({ 'X-Handoffice-Peer': '1', 'X-Handoffice-Role': role })
+  assert.equal((await call('GET settings', 'owner', {}, as('member'))).status, 403)
+  assert.equal((await call('POST tasks', 'owner', { check: 'x' }, as('member'))).status, 403)
+  assert.equal((await call('GET people', 'member', {}, as('owner'))).status, 403)
+})
+
+test('members only use watched folders, never see the data folder, and no site can frame the office', async (t) => {
+  const { call, base } = await setup(t)
+  for (const [route, wrap] of [
+    ['POST tasks', (cwd) => ({ cwd })],
+    ['PUT tasks/x', (cwd) => ({ cwd })],
+    ['POST schedules', (cwd) => ({ template: { cwd } })],
+    ['PUT schedules/x', (cwd) => ({ template: { cwd } })],
+  ]) {
+    assert.equal((await call(route, 'member', wrap('elsewhere'))).status, 403)
+    assert.equal((await call(route, 'member', wrap('here'))).status, 200)
+    assert.equal((await call(route, 'owner', wrap('elsewhere'))).status, 200)
+  }
+  assert.equal('home' in (await (await call('GET state', 'member')).json()), false)
+  assert.match((await fetch(base + '/')).headers.get('content-security-policy'), /frame-ancestors 'none'/)
+})

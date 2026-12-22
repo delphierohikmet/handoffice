@@ -12,7 +12,7 @@ Open Settings, People, add someone and send them the link. Start the office with
 
 Whoever sits at the computer itself is always an owner. The link holds a secret, and Handoffice stores only its hash. A new link makes the old one useless; removing a person ends their access at once.
 
-A member can start agents on your computer. Invite only people you would let use it.
+A member can start agents on your computer, in folders where work already happens. Only the owner can open new folders. Invite only people you would let use it.
 
 ## Several computers
 

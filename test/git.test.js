@@ -1,7 +1,7 @@
 ﻿import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, renameSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, renameSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
 import { merge, merged, prepare, runDir, snapshot, discard, diff, undo, root } from '../src/git.js'
@@ -10,7 +10,7 @@ function repo(t, empty = false) {
   const home = mkdtempSync(path.join(tmpdir(), 'git é '))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   const cwd = path.join(home, 'project')
-  const dir = path.join(home, 'tree')
+  const dir = path.join(home, 't_test')
   mkdirSync(cwd)
   function git(...args) {
     return execFileSync('git', ['-c', 'user.name=User', '-c', 'user.email=user@example.org', ...args], { cwd, encoding: 'utf8' }).trim()
@@ -96,8 +96,14 @@ test('conflicting merge aborts, switched task branch and missing tree fail safel
   assert.equal(git('status', '--porcelain'), '')
   git('-C', dir, 'switch', '-qc', 'other')
   assert.throws(() => snapshot(task), /branch/)
+  discard(task)
+  assert.equal(existsSync(dir), false)
+  assert.equal(git('branch', '--list', task.branch), '')
+
+  Object.assign(task, prepare(task, dir))
   rmSync(dir, { recursive: true })
   assert.throws(() => runDir(task), /missing/)
+  discard(task)
   discard(task)
 })
 
@@ -154,4 +160,25 @@ test('undo aborts a conflict and preserves later commits', (t) => {
   assert.equal(git('rev-parse', 'HEAD'), before)
   assert.equal(git('status', '--porcelain'), '')
   assert.equal(readFileSync(file, 'utf8'), 'later')
+})
+
+test('undo never deletes ignored files inside a folder that becomes a file again', (t) => {
+  const { task, cwd, dir, git } = repo(t)
+  writeFileSync(path.join(cwd, 'foo'), 'file')
+  writeFileSync(path.join(cwd, '.gitignore'), '*.env')
+  git('add', '.')
+  git('commit', '-qm', 'foo')
+  Object.assign(task, prepare(task, dir))
+  rmSync(path.join(dir, 'foo'))
+  mkdirSync(path.join(dir, 'foo'))
+  writeFileSync(path.join(dir, 'foo', 'bar'), 'agent')
+  task.snapshotCommit = snapshot(task)
+  task.mergedCommit = merge(task)
+  const secret = path.join(cwd, 'foo', 'local.env')
+  writeFileSync(secret, 'mine')
+  assert.throws(() => undo(task), /ignored files/)
+  assert.equal(readFileSync(secret, 'utf8'), 'mine')
+  rmSync(secret)
+  undo(task)
+  assert.equal(readFileSync(path.join(cwd, 'foo'), 'utf8'), 'file')
 })

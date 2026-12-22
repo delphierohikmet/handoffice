@@ -196,11 +196,14 @@ function guardLocalFiles(dir, from, to) {
       .map((p) => p.replace(/\/$/, '').toLowerCase()),
   )
   const changes = git(dir, ['diff', '--no-textconv', '--no-ext-diff', '--no-renames', '--name-only', '-z', from, to, '--'])
-  for (const file of changes.split('\0')) {
-    for (let p = file.toLowerCase(); p && p !== '.'; p = path.posix.dirname(p)) {
-      check(!paths.has(p), 'Move untracked or ignored files out of the way first.', 409)
-    }
-  }
+  const changed = new Set(changes.toLowerCase().split('\0').filter(Boolean))
+  for (const [from, blocked] of [
+    [changed, paths],
+    [paths, changed],
+  ])
+    for (const file of from)
+      for (let p = file; p && p !== '.'; p = path.posix.dirname(p))
+        check(!blocked.has(p), 'Move untracked or ignored files out of the way first.', 409)
 }
 
 function apply(task, action, args, from, to) {
@@ -242,7 +245,17 @@ export function undo(task) {
 export function discard(task) {
   if (!task.worktree) return
   check(task.branch === 'handoffice/' + task.id, 'Unexpected task branch.', 409)
-  if (existsSync(task.worktree)) verify(task)
-  git(task.cwd, ['worktree', 'remove', '--force', task.worktree])
-  git(task.cwd, ['branch', '-D', task.branch])
+  // The agent may have switched branches or broken the metadata; neither may keep a task from being thrown away.
+  if (existsSync(task.worktree)) {
+    check(!lstatSync(task.worktree).isSymbolicLink(), 'Task worktree changed.', 409)
+    try {
+      verify(task)
+      git(task.cwd, ['worktree', 'remove', '--force', task.worktree])
+    } catch (e) {
+      if (path.basename(task.worktree) !== task.id) throw e
+      rmSync(task.worktree, { recursive: true, force: true, maxRetries: 3 })
+    }
+  }
+  git(task.cwd, ['worktree', 'prune'])
+  git(task.cwd, ['branch', '-D', task.branch], {}, /not found/)
 }

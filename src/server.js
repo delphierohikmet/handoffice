@@ -5,11 +5,11 @@ import { realpathSync, readFileSync } from 'node:fs'
 import { join, sep, extname } from 'node:path'
 import { redact } from './redact.js'
 import { check, labels, UserError, vendors } from './errors.js'
-
 import https from 'node:https'
 import { Access } from './access.js'
 import { SettingsStore } from './settings.js'
 import { notifier } from './notify.js'
+import { folder } from './engine.js'
 
 const web = realpathSync(fileURLToPath(new URL('../web', import.meta.url)))
 const types = {
@@ -206,6 +206,7 @@ export function createServer({
     const result = { ...base }
     if (user.role !== 'owner') {
       result.plugins = []
+      delete result.home
       result.settings = { ...base.settings, projects: {} }
       result.computers = (base.computers ?? []).map(({ url, ...rest }) => rest)
     }
@@ -253,7 +254,10 @@ export function createServer({
   function identify(req) {
     const local =
       req.socket.remoteAddress === '127.0.0.1' && !Object.keys(req.headers).some((k) => /^(forwarded$|via$|x-forwarded-)/i.test(k))
-    return access.who(req, { local })
+    const user = access.who(req, { local })
+    const role = req.headers['x-handoffice-role']
+    // Another office names the role of the person it speaks for. It can only lower what the link allows.
+    return user && roles.includes(role) && roles.indexOf(role) < roles.indexOf(user.role) ? { ...user, role } : user
   }
   const failures = new Map()
   function authenticate(req, secret) {
@@ -347,8 +351,23 @@ export function createServer({
     return engine.changes(cwd)
   })
   get('tasks/:id', v, ({ id }) => engine.tasks.get(id))
-  post('tasks', m, task + ' queue', ({ data, user }) => engine.create(data, user))
-  put('tasks/:id', m, task, ({ id, data, user }) => engine.update(id, data, user))
+  // Members work where work already happens; only the owner opens new folders.
+  function watched(user, cwd) {
+    if (user.role === 'owner' || typeof cwd !== 'string') return
+    check(
+      office.folders().some((f) => folder(f.path) === folder(cwd)),
+      'Folder not watched',
+      403,
+    )
+  }
+  post('tasks', m, task + ' queue', ({ data, user }) => {
+    watched(user, data.cwd)
+    return engine.create(data, user)
+  })
+  put('tasks/:id', m, task, ({ id, data, user }) => {
+    watched(user, data.cwd)
+    return engine.update(id, data, user)
+  })
   del('tasks/:id', m, ({ id }) => engine.remove(id))
   for (const action of ['queue', 'cancel', 'retry']) post('tasks/:id/' + action, m, '', ({ id }) => engine[action](id))
   post('tasks/:id/say', m, 'text now', ({ id, data, user }) => engine.say(id, data, user))
@@ -357,8 +376,14 @@ export function createServer({
   post('tasks/:id/undo', m, '', ({ id, user }) => engine.undo(id, user))
   post('tasks/:id/reject', m, 'reason again', ({ id, data, user }) => engine.rejectChanges(id, data, user))
   post('questions/:id/answer', m, 'text', ({ id, data, user }) => engine.answer(id, data, user))
-  post('schedules', m, schedule, ({ data, user }) => engine.saveSchedule(data, user))
-  put('schedules/:id', m, schedule, ({ id, data, user }) => engine.saveSchedule({ ...data, id }, user))
+  post('schedules', m, schedule, ({ data, user }) => {
+    watched(user, data.template?.cwd)
+    return engine.saveSchedule(data, user)
+  })
+  put('schedules/:id', m, schedule, ({ id, data, user }) => {
+    watched(user, data.template?.cwd)
+    return engine.saveSchedule({ ...data, id }, user)
+  })
   del('schedules/:id', m, ({ id }) => engine.removeSchedule(id))
   post('schedules/:id/run', m, '', ({ id }) => engine.runSchedule(id))
   get('people', o, () => access.people())
@@ -399,7 +424,12 @@ export function createServer({
       const path = '/api/' + rid
       check(/^\/api\/(state|day|handoffs|memory|tasks|schedules|questions|changes|usage|jobs)(\/|$)/.test(path), 'Forbidden', 403)
       match(method, path, user, data)
-      const { status, data: result } = await peers.forward(id, { method, path: path + url.search, body: data ?? undefined })
+      const { status, data: result } = await peers.forward(id, {
+        method,
+        path: path + url.search,
+        body: data ?? undefined,
+        role: user.role,
+      })
       if (path === '/api/state' && status === 200) {
         const remote = redact(result)
         remote.computers = []
@@ -414,7 +444,7 @@ export function createServer({
     if (peers.instance) res.setHeader('X-Handoffice-Instance', peers.instance)
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' data: blob:; media-src blob:; style-src 'self' 'unsafe-inline'",
+      "default-src 'self'; img-src 'self' data: blob:; media-src blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
     )
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Cache-Control', 'no-store')

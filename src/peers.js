@@ -214,7 +214,7 @@ export class Peers {
       p.busy = false
     }
   }
-  async forward(id, { method, path, body }) {
+  async forward(id, { method, path, body, role }) {
     const p = this.#get(id)
     this.#check(p.url)
     check(['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].includes(method), 'Invalid method')
@@ -223,7 +223,13 @@ export class Peers {
     try {
       const response = await this.#fetch(url, {
         method,
-        headers: { Authorization: 'Bearer ' + p.token, 'Content-Type': 'application/json', 'X-Handoffice-Peer': '1' },
+        headers: {
+          Authorization: 'Bearer ' + p.token,
+          'Content-Type': 'application/json',
+          'X-Handoffice-Peer': '1',
+          // The link may be an owner's; the person asking may not be.
+          ...(role && { 'X-Handoffice-Role': role }),
+        },
         body: method === 'GET' ? undefined : JSON.stringify(body),
         redirect: 'error',
         signal: AbortSignal.any([controller.signal, p.controller.signal, AbortSignal.timeout(5000)]),
