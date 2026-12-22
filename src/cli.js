@@ -1,13 +1,12 @@
 import { spawn } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, networkInterfaces, tmpdir } from 'node:os'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { PORT, VERSION, openOffice, startOffice, stores } from './app.js'
 
-const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
-const PORT = 4747
+export { lanAddress } from './app.js'
 const HUMAN = { kind: 'human', name: 'you' }
 
 const HELP = `Handoffice ${VERSION}
@@ -16,8 +15,11 @@ A live office for your coding agents, where work changes hands without losing th
   handoffice                       Open the office
   handoffice --demo                Open it with a made-up team
   handoffice --lan                 Also reachable from your phone on the same network
-  handoffice connect [agent]       Show how to connect claude, codex, antigravity, gemini or opencode
+  handoffice connect [agent]       Show how to connect claude, codex, antigravity, gemini, opencode, cursor or copilot
   handoffice connect claude --run  Connect it for you
+  handoffice tasks                 List tasks
+  handoffice add "<what to do>" --agent codex [--cwd <dir>] [--check "npm test"] [--hold]
+                                   Give an agent a task. It works in its own copy; you approve the result
   handoffice handoffs              List handoffs
   handoffice brief <id>            Print a handoff the way an agent receives it
   handoffice release <id> <rule> --reason "..."   Lift a rule. Only people can do this
@@ -28,6 +30,7 @@ A live office for your coding agents, where work changes hands without losing th
 Options
   --port <n>     Port (default ${PORT})
   --no-open      Do not open the browser
+  --cert <file> --key <file>   Use https
   --home <dir>   Data folder (default ~/.handoffice, or HANDOFFICE_HOME)
   -v, --version  -h, --help`
 
@@ -40,6 +43,13 @@ const OPTIONS = {
   client: { type: 'string' },
   reason: { type: 'string' },
   run: { type: 'boolean' },
+  agent: { type: 'string' },
+  cwd: { type: 'string' },
+  check: { type: 'string' },
+  hold: { type: 'boolean' },
+  cert: { type: 'string' },
+  key: { type: 'string' },
+  attached: { type: 'boolean' }, // started by the desktop app
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 }
@@ -65,32 +75,13 @@ export function connection(agent, home) {
       file: '~/.config/opencode/opencode.json',
       text: JSON.stringify({ mcp: { handoffice: { type: 'local', command: serve } } }, null, 2),
     },
+    cursor: { file: '~/.cursor/mcp.json', text: json('mcpServers') },
+    copilot: { file: '~/.copilot/mcp-config.json', text: json('mcpServers') },
     other: { file: "your agent's MCP settings", text: json('mcpServers') },
   }[agent]
 }
 
 const quote = (a) => (/^[\w@./\\:-]+$/.test(a) ? a : `"${a}"`)
-
-export function lanAddress(nets = networkInterfaces()) {
-  const all = Object.entries(nets).flatMap(([name, list]) =>
-    (list || []).filter((n) => n.family === 'IPv4' && !n.internal).map((n) => ({ name, ip: n.address })),
-  )
-  const real = all.filter((n) => !/vEthernet|docker|br-|veth|vmnet|virtualbox|wsl|tailscale|utun/i.test(n.name))
-  const home = real.find((n) => /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(n.ip))
-  return (home || real[0] || all[0])?.ip || null
-}
-
-function token(home) {
-  const file = join(home, 'token')
-  if (existsSync(file)) {
-    const t = readFileSync(file, 'utf8').trim()
-    if (t.length >= 32) return t
-  }
-  const t = randomBytes(24).toString('base64url')
-  writeFileSync(file, t, { mode: 0o600 })
-  if (process.platform !== 'win32') chmodSync(file, 0o600)
-  return t
-}
 
 function browse(url) {
   const [cmd, args] =
@@ -104,59 +95,72 @@ function browse(url) {
   p.unref()
 }
 
-async function stores(home) {
-  const [{ HandoffStore }, { MemoryStore }] = await Promise.all([import('./stores/handoffs.js'), import('./stores/memory.js')])
-  return { handoffs: new HandoffStore(home), memory: new MemoryStore(home) }
-}
-
 async function serve(opts, home) {
   const port = opts.port === undefined ? PORT : Number(opts.port)
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port must be a number from 0 to 65535.')
-  const demo = !!opts.demo
-  if (demo) home = mkdtempSync(join(tmpdir(), 'handoffice-demo-'))
-  const { handoffs, memory } = await stores(home)
-  const [{ createServer }, { Jobs }] = await Promise.all([import('./server.js'), import('./jobs.js')])
+  if (!opts.cert !== !opts.key) throw new Error('https needs both --cert and --key.')
+  const tls = opts.cert ? { cert: readFileSync(opts.cert), key: readFileSync(opts.key) } : undefined
   let office
-  if (demo) {
-    office = new (await import('./demo.js')).DemoOffice()
-    await office.seed(handoffs, memory)
-  } else {
-    const [{ Office }, { ADAPTERS }] = await Promise.all([import('./office.js'), import('./adapters/index.js')])
-    office = new Office({ adapters: ADAPTERS })
-  }
-  const jobs = new Jobs(home, { handoffs })
-  const lan = opts.lan ? lanAddress() : null
-  if (opts.lan && !lan) throw new Error('No local network found. Connect to Wi-Fi or start without --lan.')
-  const server = createServer({ office, handoffs, memory, jobs, token: token(home), lan, port, demo, version: VERSION })
-  let url
   try {
-    url = await server.listen()
+    office = await startOffice({ home, port, lan: !!opts.lan, demo: !!opts.demo, tls })
   } catch (e) {
-    if (e.code === 'EADDRINUSE')
-      throw new Error(
-        `Port ${port} is taken. Handoffice may already be open at http://127.0.0.1:${port}, or pick another port with --port.`,
-      )
-    throw e
+    if (e.code !== 'OFFICE_OPEN' || !e.url) throw e
+    console.log(e.message)
+    if (opts.open !== false) browse(e.url)
+    return
   }
-  console.log(`Handoffice is open at ${url}${demo ? '  (demo data)' : ''}`)
-  if (lan) console.log('On your phone: open "Phone" in the top bar and scan or copy the link.')
+  console.log(`Handoffice is open at ${office.url}${opts.demo ? '  (demo data)' : ''}`)
+  if (office.lan) console.log('On your phone: choose "Pair phone" in the menu and scan the code.')
   console.log('Press Ctrl+C to close it.')
-  if (opts.open !== false) browse(url)
+  if (opts.open !== false) browse(office.url)
   let closing = false
   const stop = async () => {
     if (closing) process.exit(1)
     closing = true
-    await jobs.close?.()
-    await server.close()
-    if (demo) rmSync(home, { recursive: true, force: true })
-    process.exit(0)
+    try {
+      await office.close()
+      process.exit(0)
+    } catch (e) {
+      console.error(e.message)
+      process.exit(1)
+    }
   }
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
+  // The desktop app closes the office by closing its input; Windows has no polite signal.
+  if (opts.attached) process.stdin.on('end', stop).resume()
+}
+
+/** Tasks are run by the open office, so the command hands them over instead of starting a second queue. */
+async function addTask(words, opts, home) {
+  const prompt = words.join(' ').trim()
+  if (!prompt || !opts.agent) throw new Error('Usage: handoffice add "what to do" --agent codex')
+  const url = openOffice(home)
+  if (!url) throw new Error('Open the office first: handoffice')
+  let r
+  try {
+    r = await fetch(url + '/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: prompt.split('\n')[0].slice(0, 80),
+        prompt,
+        vendor: opts.agent,
+        cwd: resolve(opts.cwd || '.'),
+        ...(opts.check ? { check: opts.check } : {}),
+        queue: !opts.hold,
+      }),
+    })
+  } catch {
+    throw new Error(`The office at ${url} does not answer. Open it again: handoffice`)
+  }
+  const task = await r.json()
+  if (!r.ok) throw new Error(task.error)
+  console.log(`${task.id}  ${task.status}  ${url}/#tasks/${task.id}`)
 }
 
 async function connect(agent, opts) {
-  const names = ['claude', 'codex', 'antigravity', 'gemini', 'opencode', 'other']
+  const names = ['claude', 'codex', 'antigravity', 'gemini', 'opencode', 'cursor', 'copilot', 'other']
   if (agent && !names.includes(agent)) throw new Error(`Unknown agent "${agent}". Choose one of: ${names.join(', ')}.`)
   const home = opts.home && resolve(opts.home)
   if (opts.run) {
@@ -186,26 +190,26 @@ async function connect(agent, opts) {
 }
 
 async function doctor(home) {
-  const [{ ADAPTERS }, { Jobs }, { handoffs, memory }] = await Promise.all([
+  const [{ ADAPTERS }, { Jobs }, { vendors }, s] = await Promise.all([
     import('./adapters/index.js'),
     import('./jobs.js'),
+    import('./errors.js'),
     stores(home),
   ])
-  const jobs = new Jobs(home, { handoffs })
-  console.log(`Handoffice ${VERSION}, Node ${process.versions.node}\nData folder: ${home}\n`)
-  for (const a of ADAPTERS) {
-    const seen = a.found() ? a.scan(Date.now() - 86400000).length : -1
-    const run = ['claude', 'codex', 'antigravity'].includes(a.vendor)
-      ? jobs.runnable(a.vendor)
-        ? 'can start jobs'
-        : 'command not found, cannot start jobs'
-      : 'view only'
-    console.log(
-      `${a.vendor.padEnd(12)} ${seen < 0 ? 'no sessions on this computer' : `${seen} session${seen === 1 ? '' : 's'} in the last 24 hours, ${run}`}`,
-    )
+  // Opening the real job list would declare the runs of an open office lost.
+  const scratch = mkdtempSync(join(tmpdir(), 'handoffice-doctor-'))
+  const jobs = new Jobs(scratch, { handoffs: s.handoffs })
+  console.log(`Handoffice ${VERSION}, Node ${process.versions.node}\nData folder: ${home}\nOffice: ${openOffice(home) || 'closed'}\n`)
+  for (const v of vendors) {
+    const a = ADAPTERS.find((a) => a.vendor === v)
+    const seen = a?.found() ? a.scan(Date.now() - 86400000).length : -1
+    const sessions = !a ? 'sessions cannot be shown' : seen < 0 ? 'no sessions here' : `${seen} session${seen === 1 ? '' : 's'} in 24 hours`
+    const run = !jobs.runners[v] ? 'view only' : jobs.runnable(v) ? 'can be started' : 'command not found'
+    console.log(`${v.padEnd(12)} ${run.padEnd(18)} ${sessions}`)
   }
-  console.log(`\n${handoffs.list().length} handoffs, ${memory.count()} notes`)
-  await jobs.close?.()
+  console.log(`\n${s.tasks.list().length} tasks, ${s.handoffs.list().length} handoffs, ${s.memory.count()} notes`)
+  await jobs.close()
+  rmSync(scratch, { recursive: true, force: true })
 }
 
 export async function main(argv) {
@@ -217,15 +221,20 @@ export async function main(argv) {
   if (opts.version) return console.log(VERSION)
   const home = resolve(opts.home || process.env.HANDOFFICE_HOME || join(homedir(), '.handoffice'))
   if (cmd === 'connect') return connect(rest[0], opts)
-  if (cmd && !['mcp', 'handoffs', 'brief', 'release', 'search', 'doctor'].includes(cmd))
+  if (cmd && !['mcp', 'tasks', 'add', 'handoffs', 'brief', 'release', 'search', 'doctor'].includes(cmd))
     throw new Error(`Unknown command "${cmd}". See: handoffice --help`)
   if (!opts.demo) mkdirSync(home, { recursive: true, mode: 0o700 })
   if (!cmd) return serve(opts, home)
   if (cmd === 'doctor') return doctor(home)
-  const { handoffs, memory } = await stores(home)
+  if (cmd === 'add') return addTask(rest, opts, home)
+  const { handoffs, memory, tasks, questions } = await stores(home)
   if (cmd === 'mcp')
-    return (await import('./mcp.js')).runMcp({ handoffs, memory, client: opts.client, input: process.stdin, output: process.stdout })
-  if (cmd === 'handoffs') {
+    return (await import('./mcp.js')).runMcp({ handoffs, memory, tasks, questions, client: opts.client, input: process.stdin, output: process.stdout })
+  if (cmd === 'tasks') {
+    const all = tasks.list()
+    if (!all.length) return console.log('No tasks yet.')
+    for (const t of all) console.log(`${t.id}  ${t.status.padEnd(9)} ${t.vendor.padEnd(12)} ${t.title}`)
+  } else if (cmd === 'handoffs') {
     const all = handoffs.list()
     if (!all.length) return console.log('No handoffs yet.')
     for (const h of all)
