@@ -1,8 +1,9 @@
 import { EventEmitter } from 'node:events'
 import { spawn, spawnSync } from 'node:child_process'
-import { join, matchesGlob, posix } from 'node:path'
+import { join, matchesGlob, posix, resolve, sep } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { check, required } from './errors.js'
+import { ANSWER_WAIT } from './mcp.js'
 import { newId } from './stores/files.js'
 import { nextAt } from './stores/tasks.js'
 import * as git from './git.js'
@@ -11,10 +12,15 @@ const active = (t) => ['running', 'checking'].includes(t.status)
 const member = (user) => check(['member', 'owner'].includes(user?.role), 'Member required', 403)
 const allowed = (t, ...states) => check(states.includes(t.status), 'Task is ' + t.status, 409)
 const windows = process.platform === 'win32'
-const folder = (cwd) => {
-  const path = realpathSync(cwd)
-  return windows ? path.toLowerCase() : path
+// One spelling per folder: links resolved and, where the disk ignores case, lower case.
+export const folder = (cwd) => {
+  let path = resolve(cwd)
+  try {
+    path = realpathSync.native(path)
+  } catch {} // the folder is gone
+  return windows || process.platform === 'darwin' ? path.toLowerCase() : path
 }
+const within = (path, parent) => path === parent || path.startsWith(parent.endsWith(sep) ? parent : parent + sep)
 
 function shell(command, cwd, finish) {
   const child = spawn(command, { cwd, shell: true, windowsHide: true, detached: !windows, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -124,13 +130,19 @@ export class Engine extends EventEmitter {
     if (notify) this.emit('event', { type: status, task: structuredClone(t) })
     return t
   }
+  // An agent working in here could hand itself any role, command or plugin.
+  outside(cwd) {
+    if (typeof cwd === 'string') check(!within(folder(cwd), folder(this.home)), 'Choose a folder outside the Handoffice data folder', 403)
+  }
   create(input, user) {
     member(user)
+    this.outside(input.cwd)
     if (input.handoffId) this.handoffs.get(input.handoffId)
     return this.tasks.create(input, user, this.now())
   }
   update(id, patch, user) {
     member(user)
+    this.outside(patch.cwd)
     if (patch.handoffId) this.handoffs.get(patch.handoffId)
     return this.tasks.update(id, patch, user, this.now())
   }
@@ -139,9 +151,17 @@ export class Engine extends EventEmitter {
     if (t.status === 'queued' || active(t)) return t
     allowed(t, 'backlog', 'failed', 'limited')
     t.pending = 'work'
+    if (t.status === 'limited') this.unlimit(t)
+    return this.save(t, 'queued')
+  }
+  // After a limit the first choice gets another turn, not the last fallback.
+  unlimit(t) {
     t.limitedUntil = null
     t.limitedVendors = []
-    return this.save(t, 'queued')
+    if (t.activeVendor !== t.vendor) {
+      t.activeVendor = t.vendor
+      t.sessionId = null
+    }
   }
   retry(id) {
     return this.queue(id)
@@ -217,7 +237,9 @@ export class Engine extends EventEmitter {
     const q = this.questions.answer(id, required(text), user, this.now())
     if (q.taskId) {
       const t = this.tasks.get(q.taskId)
-      this.message(t, 'human', user.name, text, t.status === 'asking' ? 'waiting' : 'sent')
+      // The agent stopped listening when its wait ran out, even if its run has not ended yet.
+      const missed = t.status === 'asking' || this.now() - q.createdAt >= ANSWER_WAIT
+      this.message(t, 'human', user.name, text, missed ? 'waiting' : 'sent')
       if (t.status === 'asking' && !this.open(t)) this.continue(t, 'reply')
       else this.tasks.save(t)
     }
@@ -233,7 +255,10 @@ export class Engine extends EventEmitter {
     return this.tasks.get(t.id)
   }
   project(t) {
-    return this.settings().projects?.[t.cwd] ?? {}
+    const projects = this.settings().projects ?? {}
+    if (projects[t.cwd]) return projects[t.cwd]
+    const cwd = folder(t.cwd)
+    return Object.entries(projects).find(([path]) => folder(path) === cwd)?.[1] ?? {}
   }
   rules(t) {
     const inherited = t.handoffId
@@ -292,6 +317,7 @@ export class Engine extends EventEmitter {
   }
   saveSchedule(input, user) {
     member(user)
+    this.outside(input.template?.cwd)
     return this.schedules.saveSchedule(input, user, this.now())
   }
   removeSchedule(id) {
@@ -354,8 +380,7 @@ export class Engine extends EventEmitter {
           } else if (t.status === 'done' && t.worktree) this.cleanup(t)
           else if (active(t) && !this.commands.has(t.id) && !this.live.has(t.runs.at(-1)?.jobId)) this.recover(t)
           else if (t.status === 'limited' && t.limitedUntil <= now) {
-            t.limitedVendors = []
-            t.limitedUntil = null
+            this.unlimit(t)
             this.save(t, 'queued')
           }
         } catch (e) {
@@ -373,7 +398,14 @@ export class Engine extends EventEmitter {
             continue
           }
           if (slots <= 0) continue
-          if (all.some((x) => active(x) && !x.worktree && folder(x.cwd) === folder(t.cwd))) continue
+          const cwd = folder(t.cwd)
+          const busy =
+            !t.worktree && all.find((x) => active(x) && !x.worktree && (within(folder(x.cwd), cwd) || within(cwd, folder(x.cwd))))
+          if (busy) {
+            const reason = 'Waiting for ' + busy.id + ' (' + busy.status + ')'
+            if (t.reason !== reason) this.save(t, 'queued', reason)
+            continue
+          }
           this.begin(t)
           if (active(t)) slots--
         } catch (e) {
@@ -401,6 +433,10 @@ export class Engine extends EventEmitter {
       if (run.kind !== 'review') t.sessionId = job?.sessionId ?? t.sessionId
       Object.assign(run, { status: 'lost', endedAt: this.now() })
     }
+    // The work itself was finished: only the check or the second look has to run again.
+    const work = t.runs.findLast((r) => r.kind !== 'review')
+    if (t.status === 'checking' && work?.status === 'done') return t.checkRun || run.kind === 'review' ? this.checked(t) : this.verify(t)
+    if (!t.runs.length) return this.save(t, 'queued', 'Resuming interrupted work')
     if (!t.recovered && t.sessionId && this.jobs.runners[t.activeVendor]?.canResume) {
       t.recovered = true
       t.pending = 'work'
@@ -422,12 +458,15 @@ export class Engine extends EventEmitter {
       t.startedAt = this.now()
       if (!t.worktree) t.warnings = [{ kind: 'no-undo', text: 'Working directly in this folder. Changes cannot be undone.' }]
       this.save(t, 'running')
-      const setup = this.project(t).setup
-      if (setup && t.worktree)
-        return this.command(t, setup, (task, result) => {
-          if (!result.ok) this.save(task, 'failed', 'Setup failed: ' + result.output)
-          else this.launch(task)
-        })
+    }
+    // Until the agent has run once, setup never finished.
+    const setup = t.worktree && !t.runs.length && this.project(t).setup
+    if (setup) {
+      this.save(t, 'running')
+      return this.command(t, setup, (task, result) => {
+        if (!result.ok) this.save(task, 'failed', 'Setup failed: ' + result.output)
+        else this.launch(task)
+      })
     }
     this.launch(t)
   }
@@ -465,7 +504,8 @@ export class Engine extends EventEmitter {
         ...diff.files.map((f) => f.path + '\n' + f.patch),
       )
     } else {
-      if (t.limitedVendors?.length) lines.push('Continue the previous work.', t.result, 'Diff stat: ' + JSON.stringify(t.changes))
+      if (t.limitedVendors?.length || (!resume && t.runs.length))
+        lines.push('Continue the previous work.', t.result, 'Diff stat: ' + JSON.stringify(t.changes))
       for (const m of t.thread) if (!resume || m.state === 'waiting') lines.push(m.by + ': ' + m.text)
       if (kind === 'fix') lines.push('Fix the failed check:', t.checkRun.output)
       if (t.recovered && kind === 'work') lines.push('Continue interrupted work.')
@@ -512,7 +552,7 @@ export class Engine extends EventEmitter {
         t.limitedVendors = [...new Set([...(t.limitedVendors ?? []), run.vendor])]
         const next = t.fallback.find((v) => !t.limitedVendors.includes(v) && this.jobs.runnable(v))
         if (!next) {
-          t.limitedUntil = job.limit.resetsAt ?? this.now() + 1800000
+          t.limitedUntil = Math.max(job.limit.resetsAt ?? this.now() + 1800000, this.now() + 60000)
           return this.save(t, 'limited', 'Agent limit reached')
         }
         this.inspect(t)
@@ -525,21 +565,24 @@ export class Engine extends EventEmitter {
       if (t.thread.some((m) => m.state === 'waiting')) return this.continue(t, 'reply')
       if (job.status !== 'done') return this.save(t, 'failed', t.result || 'Agent run failed')
       this.save(t, 'checking')
-      const cmd = t.check || this.project(t).check
-      if (!cmd) return this.checked(t)
-      this.command(t, cmd, (task, result) => {
-        task.checkRun = result
-        if (task.thread.some((m) => m.state === 'waiting')) return this.continue(task, 'reply')
-        if (!result.ok && task.fixes < task.retries) {
-          task.fixes++
-          return this.continue(task, 'fix')
-        }
-        this.checked(task)
-      })
+      this.verify(t)
     } catch (e) {
       if (t) this.save(t, 'failed', e.message)
       else this.emit('warning', e)
     }
+  }
+  verify(t) {
+    const cmd = t.check || this.project(t).check
+    if (!cmd) return this.checked(t)
+    this.command(t, cmd, (task, result) => {
+      task.checkRun = result
+      if (task.thread.some((m) => m.state === 'waiting')) return this.continue(task, 'reply')
+      if (!result.ok && task.fixes < task.retries) {
+        task.fixes++
+        return this.continue(task, 'fix')
+      }
+      this.checked(task)
+    })
   }
   inspect(t) {
     const diff = git.diff({ task: t })

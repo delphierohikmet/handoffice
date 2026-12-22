@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { vendors, UserError, check } from './errors.js'
 
+// How long a question keeps the agent waiting before it has to end its turn.
+export const ANSWER_WAIT = 40000
+
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const text = { type: 'string' },
   nonempty = { ...text, minLength: 1 },
@@ -43,7 +46,7 @@ export async function runMcp({
   input = process.stdin,
   output = process.stdout,
   taskId = process.env.HANDOFFICE_TASK || null,
-  waitMs = 40000,
+  waitMs = ANSWER_WAIT,
 }) {
   const actor = { kind: 'agent', name: vendor(client) }
   const taskKey = { ...text, pattern: '^t_[a-z0-9]{10}$' }

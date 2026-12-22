@@ -45,8 +45,10 @@ async function until(fn) {
   }
 }
 function office(t, repo = false) {
-  const home = mkdtempSync(join(tmpdir(), 'engine ')),
-    cwd = join(home, 'repo')
+  const root = mkdtempSync(join(tmpdir(), 'engine ')),
+    home = join(root, 'home'),
+    cwd = join(root, 'repo')
+  mkdirSync(home)
   mkdirSync(cwd)
   if (repo) {
     const git = (...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@localhost', ...args], { cwd })
@@ -75,7 +77,7 @@ function office(t, repo = false) {
   e.on('event', (x) => events.push(x.type))
   t.after(() => {
     e.close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 4 })
+    rmSync(root, { recursive: true, force: true, maxRetries: 4 })
   })
   const template = { title: 'Title', prompt: 'Do it', vendor: 'claude', cwd, isolate: repo }
   const create = (patch) => e.create({ ...template, queue: true, ...patch }, owner).id
@@ -156,7 +158,12 @@ test('limit skips unavailable and exhausted vendors, resumes at reset', (t) => {
   assert.equal(get(id).status, 'limited')
   advance(10)
   e.tick()
+  assert.equal(get(id).status, 'limited')
+  advance(60000)
+  e.tick()
   assert.equal(get(id).status, 'running')
+  assert.equal(jobs.calls.at(-1).vendor, 'claude')
+  assert.match(jobs.calls.at(-1).prompt, /Continue the previous work/)
   jobs.finish({ limit: {} })
   jobs.finish({ limit: {} })
   assert.equal(get(id).limitedUntil, now() + 1800000)
@@ -236,7 +243,14 @@ test('lost runs resume only once and fail without resume support', (t) => {
   const { e, create, get, tasks } = office(t)
   for (const vendor of ['claude', 'codex']) {
     const id = create({ vendor })
-    tasks.save({ ...get(id), status: 'running', startedAt: 1, sessionId: 'session', activeVendor: vendor })
+    tasks.save({
+      ...get(id),
+      status: 'running',
+      startedAt: 1,
+      sessionId: 'session',
+      activeVendor: vendor,
+      runs: [{ jobId: 'gone', vendor, kind: 'work', status: 'running' }],
+    })
     e.tick()
     if (vendor === 'claude') {
       assert.equal(get(id).status, 'running')
@@ -317,4 +331,72 @@ test('a passing check in a direct folder never auto-approves', async (t) => {
   await until(() => get(id).status === 'review')
   assert.ok(get(id).checkRun.ok)
   assert.equal(get(id).warnings[0].kind, 'no-undo')
+})
+test('an answer that comes after the wait still reaches the agent', (t) => {
+  const { e, create, get, jobs, questions, cwd, advance } = office(t)
+  const id = create()
+  e.tick()
+  const early = questions.create({ taskId: id, vendor: 'claude', cwd, text: 'Now?' })
+  e.answer(early.id, { text: 'yes' }, member)
+  assert.equal(get(id).thread.at(-1).state, 'sent')
+  const late = questions.create({ taskId: id, vendor: 'claude', cwd, text: 'Which?' })
+  advance(41000)
+  e.answer(late.id, { text: 'the blue one' }, member)
+  jobs.finish()
+  assert.equal(get(id).status, 'running')
+  assert.match(jobs.calls.at(-1).prompt, /the blue one/)
+})
+test('the data folder is off limits and project settings survive another spelling of the path', async (t) => {
+  const { e, home, template, cwd, project, create, get, jobs } = office(t)
+  mkdirSync(join(home, 'plugins'))
+  for (const folder of [home, join(home, 'plugins'), join(cwd, '..', 'home')]) {
+    assert.throws(() => e.create({ ...template, cwd: folder }, owner), { status: 403 })
+    assert.throws(() => e.saveSchedule({ template: { ...template, cwd: folder } }, owner), { status: 403 })
+  }
+  project.check = 'node -v'
+  const id = create({ cwd: process.platform === 'win32' ? cwd.toUpperCase() : join(cwd, '..', 'repo') })
+  e.tick()
+  jobs.finish()
+  await until(() => get(id).status === 'review')
+  assert.equal(get(id).checkRun.ok, true)
+})
+test('direct work in overlapping folders takes turns, a missing folder harms only its own task', (t) => {
+  const { create, e, cwd, jobs, get } = office(t)
+  mkdirSync(join(cwd, 'src'))
+  const gone = join(cwd, '..', 'gone')
+  mkdirSync(gone)
+  const missing = create({ cwd: gone })
+  e.tick()
+  rmSync(gone, { recursive: true })
+  const outer = create({ priority: 1 }),
+    inner = create({ cwd: join(cwd, 'src') })
+  e.tick()
+  assert.equal(get(missing).status, 'running')
+  assert.equal(get(outer).status, 'running')
+  jobs.finish({}, jobs.calls[0])
+  assert.equal(get(inner).status, 'queued')
+  assert.equal(get(inner).reason, 'Waiting for ' + outer + ' (running)')
+  jobs.finish({}, jobs.calls[1])
+  assert.equal(get(inner).status, 'running')
+})
+test('a restart repeats an unfinished setup or check, never finished work', async (t) => {
+  const { e, create, get, jobs, project } = office(t, true)
+  project.setup = 'node -e "setTimeout(()=>{},15000)"'
+  const id = create({ check: 'node -e "setTimeout(()=>{},15000)"' })
+  e.tick()
+  assert.equal(get(id).status, 'running')
+  e.close()
+  project.setup = 'node -v'
+  const second = new Engine(e)
+  second.tick()
+  await until(() => jobs.calls.length === 1)
+  jobs.finish()
+  assert.equal(get(id).status, 'checking')
+  second.close()
+  const third = new Engine(e)
+  third.tick()
+  const status = get(id).status
+  third.close()
+  assert.equal(status, 'checking')
+  assert.equal(jobs.calls.length, 1)
 })
