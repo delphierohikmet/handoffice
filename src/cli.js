@@ -32,32 +32,51 @@ Options
   -v, --version  -h, --help`
 
 const OPTIONS = {
-  demo: { type: 'boolean' }, lan: { type: 'boolean' }, port: { type: 'string' }, open: { type: 'boolean' }, home: { type: 'string' }, client: { type: 'string' },
-  reason: { type: 'string' }, run: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
+  demo: { type: 'boolean' },
+  lan: { type: 'boolean' },
+  port: { type: 'string' },
+  open: { type: 'boolean' },
+  home: { type: 'string' },
+  client: { type: 'string' },
+  reason: { type: 'string' },
+  run: { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
 }
 
 /** How each agent registers an MCP server. `argv` can be run as is; `file` has to be edited by hand. */
 export function connection(agent, home) {
   // From a git checkout, agents must start this copy; an installed package is started by name.
   const here = fileURLToPath(new URL('../bin/handoffice.js', import.meta.url))
-  const serve = [...(/[\\/]node_modules[\\/]/.test(here) ? ['npx', '-y', 'handoffice'] : ['node', here]), 'mcp', '--client', agent, ...(home ? ['--home', home] : [])]
-  const json = key => JSON.stringify({ [key]: { handoffice: { command: serve[0], args: serve.slice(1) } } }, null, 2)
+  const serve = [
+    ...(/[\\/]node_modules[\\/]/.test(here) ? ['npx', '-y', 'handoffice'] : ['node', here]),
+    'mcp',
+    '--client',
+    agent,
+    ...(home ? ['--home', home] : []),
+  ]
+  const json = (key) => JSON.stringify({ [key]: { handoffice: { command: serve[0], args: serve.slice(1) } } }, null, 2)
   return {
     claude: { argv: ['claude', 'mcp', 'add', '--scope', 'user', 'handoffice', '--', ...serve] },
     codex: { argv: ['codex', 'mcp', 'add', 'handoffice', '--', ...serve] },
     antigravity: { argv: ['agy', 'mcp', 'add', 'handoffice', '--', ...serve] },
     gemini: { argv: ['gemini', 'mcp', 'add', '--scope', 'user', 'handoffice', serve[0], '--', ...serve.slice(1)] },
-    opencode: { file: '~/.config/opencode/opencode.json', text: JSON.stringify({ mcp: { handoffice: { type: 'local', command: serve } } }, null, 2) },
+    opencode: {
+      file: '~/.config/opencode/opencode.json',
+      text: JSON.stringify({ mcp: { handoffice: { type: 'local', command: serve } } }, null, 2),
+    },
     other: { file: "your agent's MCP settings", text: json('mcpServers') },
   }[agent]
 }
 
-const quote = a => (/^[\w@./\\:-]+$/.test(a) ? a : `"${a}"`)
+const quote = (a) => (/^[\w@./\\:-]+$/.test(a) ? a : `"${a}"`)
 
 export function lanAddress(nets = networkInterfaces()) {
-  const all = Object.entries(nets).flatMap(([name, list]) => (list || []).filter(n => n.family === 'IPv4' && !n.internal).map(n => ({ name, ip: n.address })))
-  const real = all.filter(n => !/vEthernet|docker|br-|veth|vmnet|virtualbox|wsl|tailscale|utun/i.test(n.name))
-  const home = real.find(n => /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(n.ip))
+  const all = Object.entries(nets).flatMap(([name, list]) =>
+    (list || []).filter((n) => n.family === 'IPv4' && !n.internal).map((n) => ({ name, ip: n.address })),
+  )
+  const real = all.filter((n) => !/vEthernet|docker|br-|veth|vmnet|virtualbox|wsl|tailscale|utun/i.test(n.name))
+  const home = real.find((n) => /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(n.ip))
   return (home || real[0] || all[0])?.ip || null
 }
 
@@ -74,9 +93,14 @@ function token(home) {
 }
 
 function browse(url) {
-  const [cmd, args] = process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]]
+  const [cmd, args] =
+    process.platform === 'win32'
+      ? ['rundll32', ['url.dll,FileProtocolHandler', url]]
+      : process.platform === 'darwin'
+        ? ['open', [url]]
+        : ['xdg-open', [url]]
   const p = spawn(cmd, args, { stdio: 'ignore', detached: true })
-  p.on('error', () => {})      // no browser here, the address is on screen
+  p.on('error', () => {}) // no browser here, the address is on screen
   p.unref()
 }
 
@@ -108,7 +132,10 @@ async function serve(opts, home) {
   try {
     url = await server.listen()
   } catch (e) {
-    if (e.code === 'EADDRINUSE') throw new Error(`Port ${port} is taken. Handoffice may already be open at http://127.0.0.1:${port}, or pick another port with --port.`)
+    if (e.code === 'EADDRINUSE')
+      throw new Error(
+        `Port ${port} is taken. Handoffice may already be open at http://127.0.0.1:${port}, or pick another port with --port.`,
+      )
     throw e
   }
   console.log(`Handoffice is open at ${url}${demo ? '  (demo data)' : ''}`)
@@ -139,46 +166,72 @@ async function connect(agent, opts) {
     const line = how.argv.map(quote).join(' ')
     console.log(line)
     // The agents are .cmd shims on Windows, which only a shell can start. Every part is fixed text or a quoted path.
-    const p = process.platform === 'win32' ? spawn(line, { stdio: 'inherit', shell: true }) : spawn(how.argv[0], how.argv.slice(1), { stdio: 'inherit' })
-    const code = await new Promise((ok, no) => { p.on('error', no); p.on('exit', ok) })
+    const p =
+      process.platform === 'win32'
+        ? spawn(line, { stdio: 'inherit', shell: true })
+        : spawn(how.argv[0], how.argv.slice(1), { stdio: 'inherit' })
+    const code = await new Promise((ok, no) => {
+      p.on('error', no)
+      p.on('exit', ok)
+    })
     if (code) throw new Error(`${how.argv[0]} did not accept it (exit code ${code}).`)
     return
   }
   for (const n of agent ? [agent] : names) {
     const how = connection(n, home)
-    console.log(how.argv ? `${n}\n  ${how.argv.map(quote).join(' ')}\n` : `${n}: add this to ${how.file}\n${how.text.replace(/^/gm, '  ')}\n`)
+    console.log(
+      how.argv ? `${n}\n  ${how.argv.map(quote).join(' ')}\n` : `${n}: add this to ${how.file}\n${how.text.replace(/^/gm, '  ')}\n`,
+    )
   }
 }
 
 async function doctor(home) {
-  const [{ ADAPTERS }, { Jobs }, { handoffs, memory }] = await Promise.all([import('./adapters/index.js'), import('./jobs.js'), stores(home)])
+  const [{ ADAPTERS }, { Jobs }, { handoffs, memory }] = await Promise.all([
+    import('./adapters/index.js'),
+    import('./jobs.js'),
+    stores(home),
+  ])
   const jobs = new Jobs(home, { handoffs })
   console.log(`Handoffice ${VERSION}, Node ${process.versions.node}\nData folder: ${home}\n`)
   for (const a of ADAPTERS) {
     const seen = a.found() ? a.scan(Date.now() - 86400000).length : -1
-    const run = ['claude', 'codex', 'antigravity'].includes(a.vendor) ? (jobs.runnable(a.vendor) ? 'can start jobs' : 'command not found, cannot start jobs') : 'view only'
-    console.log(`${a.vendor.padEnd(12)} ${seen < 0 ? 'no sessions on this computer' : `${seen} session${seen === 1 ? '' : 's'} in the last 24 hours, ${run}`}`)
+    const run = ['claude', 'codex', 'antigravity'].includes(a.vendor)
+      ? jobs.runnable(a.vendor)
+        ? 'can start jobs'
+        : 'command not found, cannot start jobs'
+      : 'view only'
+    console.log(
+      `${a.vendor.padEnd(12)} ${seen < 0 ? 'no sessions on this computer' : `${seen} session${seen === 1 ? '' : 's'} in the last 24 hours, ${run}`}`,
+    )
   }
   console.log(`\n${handoffs.list().length} handoffs, ${memory.count()} notes`)
   await jobs.close?.()
 }
 
 export async function main(argv) {
-  const { values: opts, positionals: [cmd, ...rest] } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, allowNegative: true })
+  const {
+    values: opts,
+    positionals: [cmd, ...rest],
+  } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, allowNegative: true })
   if (opts.help || cmd === 'help') return console.log(HELP)
   if (opts.version) return console.log(VERSION)
   const home = resolve(opts.home || process.env.HANDOFFICE_HOME || join(homedir(), '.handoffice'))
   if (cmd === 'connect') return connect(rest[0], opts)
-  if (cmd && !['mcp', 'handoffs', 'brief', 'release', 'search', 'doctor'].includes(cmd)) throw new Error(`Unknown command "${cmd}". See: handoffice --help`)
+  if (cmd && !['mcp', 'handoffs', 'brief', 'release', 'search', 'doctor'].includes(cmd))
+    throw new Error(`Unknown command "${cmd}". See: handoffice --help`)
   if (!opts.demo) mkdirSync(home, { recursive: true, mode: 0o700 })
   if (!cmd) return serve(opts, home)
   if (cmd === 'doctor') return doctor(home)
   const { handoffs, memory } = await stores(home)
-  if (cmd === 'mcp') return (await import('./mcp.js')).runMcp({ handoffs, memory, client: opts.client, input: process.stdin, output: process.stdout })
+  if (cmd === 'mcp')
+    return (await import('./mcp.js')).runMcp({ handoffs, memory, client: opts.client, input: process.stdin, output: process.stdout })
   if (cmd === 'handoffs') {
     const all = handoffs.list()
     if (!all.length) return console.log('No handoffs yet.')
-    for (const h of all) console.log(`${h.id}  ${h.status.padEnd(9)} ${`${h.from} to ${h.to}`.padEnd(24)} ${h.title}  (${h.rules.filter(r => !r.released).length} rules)`)
+    for (const h of all)
+      console.log(
+        `${h.id}  ${h.status.padEnd(9)} ${`${h.from} to ${h.to}`.padEnd(24)} ${h.title}  (${h.rules.filter((r) => !r.released).length} rules)`,
+      )
   } else if (cmd === 'brief') {
     if (!rest[0]) throw new Error('Which handoff? For example: handoffice brief h_1234567890')
     console.log(handoffs.brief(rest[0]))

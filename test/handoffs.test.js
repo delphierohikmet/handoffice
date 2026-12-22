@@ -21,10 +21,7 @@ test('five generations preserve every byte, digest and origin even with contradi
   let h = s.create(input, agent)
   const original = h.rules[0]
   for (let i = 0; i < 5; i++) {
-    h = s.create(
-      { ...input, parentId: h.id, rules: i === 1 ? ['Change it', 'Always change'] : [] },
-      agent,
-    )
+    h = s.create({ ...input, parentId: h.id, rules: i === 1 ? ['Change it', 'Always change'] : [] }, agent)
     assert.deepEqual(s.get(h.id).rules[0], original)
     assert.deepEqual(Buffer.from(h.rules[0].text), Buffer.from(text))
   }
@@ -46,8 +43,7 @@ test('default parent, agent release denial and human cascade through closed card
     accepted = s.accept(next().id, agent)
   s.complete(child.id, { result: 'ok' }, agent)
   assert.throws(() => s.releaseRule(root.id, rid, 'why', agent), { httpStatus: 403 })
-  const released = s.releaseRule(root.id, rid, 'obsolete', { kind: 'human', name: 'reviewer' }).rules[0]
-    .released
+  const released = s.releaseRule(root.id, rid, 'obsolete', { kind: 'human', name: 'reviewer' }).rules[0].released
   assert.equal(released.by, 'reviewer')
   assert.equal(released.reason, 'obsolete')
   assert.ok(released.at)

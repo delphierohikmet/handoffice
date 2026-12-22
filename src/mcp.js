@@ -1,5 +1,8 @@
 import { createInterface } from 'node:readline'
+import { readFileSync } from 'node:fs'
 import { vendors, UserError } from './errors.js'
+
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const text = { type: 'string' },
   nonempty = { ...text, minLength: 1 },
   array = { type: 'array', items: nonempty }
@@ -15,8 +18,7 @@ function tool(name, description, properties, required, call) {
 }
 function valid(schema, value) {
   if (schema.type === 'array') return Array.isArray(value) && value.every((v) => valid(schema.items, v))
-  if (schema.type === 'integer')
-    return Number.isSafeInteger(value) && value >= schema.minimum && value <= schema.maximum
+  if (schema.type === 'integer') return Number.isSafeInteger(value) && value >= schema.minimum && value <= schema.maximum
   return (
     typeof value === 'string' &&
     (!schema.minLength || value.trim()) &&
@@ -28,13 +30,7 @@ function vendor(client) {
   const name = String(client?.name ?? client ?? '').toLowerCase()
   return vendors.find((v) => name.includes(v)) ?? (name.includes('agy') ? 'antigravity' : 'agent')
 }
-export async function runMcp({
-  handoffs: h,
-  memory: m,
-  client,
-  input = process.stdin,
-  output = process.stdout,
-}) {
+export async function runMcp({ handoffs: h, memory: m, client, input = process.stdin, output = process.stdout }) {
   const actor = { kind: 'agent', name: vendor(client) }
   const tools = [
     tool(
@@ -44,9 +40,7 @@ export async function runMcp({
       [],
       (a) => h.list(a),
     ),
-    tool('get_handoff', 'Read the full brief with binding rules first.', { id }, ['id'], (a) =>
-      h.brief(a.id),
-    ),
+    tool('get_handoff', 'Read the full brief with binding rules first.', { id }, ['id'], (a) => h.brief(a.id)),
     tool(
       'create_handoff',
       'Hand work to another agent. Set parentId to preserve rules. An accepted handoff in cwd is the default parent. Rules append verbatim.',
@@ -69,29 +63,13 @@ export async function runMcp({
         return { handoff, carriedRules: handoff.rules.filter((r) => r.origin !== handoff.id) }
       },
     ),
-    tool('accept_handoff', 'Claim an open handoff as this client.', { id }, ['id'], (a) =>
-      h.accept(a.id, actor),
+    tool('accept_handoff', 'Claim an open handoff as this client.', { id }, ['id'], (a) => h.accept(a.id, actor)),
+    tool('complete_handoff', 'Close work and record the result.', { id, result: nonempty }, ['id', 'result'], (a) =>
+      h.complete(a.id, a, actor),
     ),
-    tool(
-      'complete_handoff',
-      'Close work and record the result.',
-      { id, result: nonempty },
-      ['id', 'result'],
-      (a) => h.complete(a.id, a, actor),
-    ),
-    tool(
-      'decline_handoff',
-      'Decline work and record why.',
-      { id, reason: nonempty },
-      ['id', 'reason'],
-      (a) => h.decline(a.id, a, actor),
-    ),
-    tool(
-      'add_rule',
-      'Append a binding rule verbatim. Only humans can release rules.',
-      { id, text: nonempty },
-      ['id', 'text'],
-      (a) => h.addRule(a.id, a.text, actor),
+    tool('decline_handoff', 'Decline work and record why.', { id, reason: nonempty }, ['id', 'reason'], (a) => h.decline(a.id, a, actor)),
+    tool('add_rule', 'Append a binding rule verbatim. Only humans can release rules.', { id, text: nonempty }, ['id', 'text'], (a) =>
+      h.addRule(a.id, a.text, actor),
     ),
     tool(
       'search_memory',
@@ -100,13 +78,7 @@ export async function runMcp({
       ['q'],
       (a) => m.search(a.q, a),
     ),
-    tool(
-      'get_note',
-      'Read one Markdown note by memory id.',
-      { id: { ...text, pattern: '^m_[a-z0-9]{10}$' } },
-      ['id'],
-      (a) => m.get(a.id),
-    ),
+    tool('get_note', 'Read one Markdown note by memory id.', { id: { ...text, pattern: '^m_[a-z0-9]{10}$' } }, ['id'], (a) => m.get(a.id)),
     tool(
       'save_note',
       'Create a shared Markdown note with optional project and tags.',
@@ -148,7 +120,7 @@ export async function runMcp({
         result: {
           protocolVersion: versions.includes(p.protocolVersion) ? p.protocolVersion : versions[0],
           capabilities: { tools: {} },
-          serverInfo: { name: 'handoffice', version: '0.1.0' },
+          serverInfo: { name: 'handoffice', version: VERSION },
         },
       })
     } else if (method === 'ping') send({ result: {} })
@@ -161,10 +133,7 @@ export async function runMcp({
         typeof a !== 'object' ||
         Array.isArray(a) ||
         !t.inputSchema.required.every((k) => Object.hasOwn(a, k)) ||
-        !Object.entries(a).every(
-          ([k, v]) =>
-            Object.hasOwn(t.inputSchema.properties, k) && valid(t.inputSchema.properties[k], v),
-        )
+        !Object.entries(a).every(([k, v]) => Object.hasOwn(t.inputSchema.properties, k) && valid(t.inputSchema.properties[k], v))
       ) {
         fail(-32602, 'Unknown tool or invalid arguments')
         continue
@@ -177,8 +146,7 @@ export async function runMcp({
           },
         })
       } catch (e) {
-        if (e instanceof UserError)
-          send({ result: { isError: true, content: [{ type: 'text', text: e.message }] } })
+        if (e instanceof UserError) send({ result: { isError: true, content: [{ type: 'text', text: e.message }] } })
         else fail(-32603, 'Internal error')
       }
     } else fail(-32601, 'Method not found')

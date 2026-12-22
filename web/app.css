@@ -44,8 +44,8 @@
   --st-error: #a12929;
 
   /* Typography */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
   --text-xs: 12px;
   --text-sm: 13px;
@@ -60,7 +60,7 @@
   --mobile-tabs-h: 58px;
 }
 
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
 
   /* Night office — muted slate-green, not inverted */
@@ -179,13 +179,27 @@ textarea {
 }
 
 /* Vendor accent helper classes */
-.vendor-claude { --vendor-color: var(--v-claude); }
-.vendor-codex { --vendor-color: var(--v-codex); }
-.vendor-antigravity { --vendor-color: var(--v-antigravity); }
-.vendor-gemini { --vendor-color: var(--v-gemini); }
-.vendor-opencode { --vendor-color: var(--v-opencode); }
-.vendor-human { --vendor-color: var(--v-human); }
-.vendor-any { --vendor-color: var(--v-any); }
+.vendor-claude {
+  --vendor-color: var(--v-claude);
+}
+.vendor-codex {
+  --vendor-color: var(--v-codex);
+}
+.vendor-antigravity {
+  --vendor-color: var(--v-antigravity);
+}
+.vendor-gemini {
+  --vendor-color: var(--v-gemini);
+}
+.vendor-opencode {
+  --vendor-color: var(--v-opencode);
+}
+.vendor-human {
+  --vendor-color: var(--v-human);
+}
+.vendor-any {
+  --vendor-color: var(--v-any);
+}
 
 .vendor-dot {
   width: 9px;
@@ -218,7 +232,9 @@ textarea {
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -302,7 +318,7 @@ textarea {
   color: #ffffff;
 }
 
-[data-theme="dark"] .btn-danger:hover:not(:disabled) {
+[data-theme='dark'] .btn-danger:hover:not(:disabled) {
   color: #151b19;
 }
 
@@ -446,7 +462,7 @@ textarea {
   border-bottom-color: var(--ink);
 }
 
-.nav-tab[data-view="handoffs"].is-active {
+.nav-tab[data-view='handoffs'].is-active {
   border-bottom-color: var(--accent-amber);
 }
 
@@ -711,12 +727,24 @@ textarea {
   white-space: nowrap;
 }
 
-.status-working { color: var(--st-working); }
-.status-waiting { color: var(--st-waiting); }
-.status-quiet { color: var(--st-quiet); }
-.status-done { color: var(--st-done); }
-.status-stalled { color: var(--st-stalled); }
-.status-error { color: var(--st-error); }
+.status-working {
+  color: var(--st-working);
+}
+.status-waiting {
+  color: var(--st-waiting);
+}
+.status-quiet {
+  color: var(--st-quiet);
+}
+.status-done {
+  color: var(--st-done);
+}
+.status-stalled {
+  color: var(--st-stalled);
+}
+.status-error {
+  color: var(--st-error);
+}
 
 /* Agent detail side panel */
 .agent-panel {
@@ -1007,7 +1035,7 @@ textarea {
   gap: 8px;
 }
 
-.filter-select {
+.view-header-controls .filter-select {
   width: auto;
   min-width: 132px;
 }
@@ -1087,11 +1115,19 @@ textarea {
   font-weight: 600;
 }
 
-.job-status-running { color: var(--st-working); }
-.job-status-done { color: var(--st-done); }
+.job-status-running {
+  color: var(--st-working);
+}
+.job-status-done {
+  color: var(--st-done);
+}
 .job-status-error,
-.job-status-lost { color: var(--st-error); }
-.job-status-stopped { color: var(--st-quiet); }
+.job-status-lost {
+  color: var(--st-error);
+}
+.job-status-stopped {
+  color: var(--st-quiet);
+}
 
 .job-time {
   font-size: var(--text-xs);
@@ -1135,7 +1171,7 @@ textarea {
 }
 
 .chain-connector::after {
-  content: "";
+  content: '';
   position: absolute;
   bottom: -2px;
   left: -4px;
@@ -1199,10 +1235,18 @@ textarea {
   font-weight: 600;
 }
 
-.handoff-status.status-open { color: var(--accent-amber-ink); }
-.handoff-status.status-accepted { color: var(--st-working); }
-.handoff-status.status-done { color: var(--st-done); }
-.handoff-status.status-declined { color: var(--st-quiet); }
+.handoff-status.status-open {
+  color: var(--accent-amber-ink);
+}
+.handoff-status.status-accepted {
+  color: var(--st-working);
+}
+.handoff-status.status-done {
+  color: var(--st-done);
+}
+.handoff-status.status-declined {
+  color: var(--st-quiet);
+}
 
 .handoff-title {
   margin: 0 0 12px;
@@ -1277,7 +1321,7 @@ textarea {
   border-radius: var(--radius-sm);
 }
 
-[data-theme="dark"] .rule-tampered-warning {
+[data-theme='dark'] .rule-tampered-warning {
   color: #151b19;
 }
 
@@ -1422,7 +1466,7 @@ textarea {
   pointer-events: none;
 }
 
-.memory-search-input {
+.search-wrap .memory-search-input {
   padding-left: 30px;
 }
 
@@ -1634,10 +1678,18 @@ textarea {
   line-height: 1.3;
 }
 
-.md-content .md-h1 { font-size: 19px; }
-.md-content .md-h2 { font-size: 17px; }
-.md-content .md-h3 { font-size: 15px; }
-.md-content .md-h4 { font-size: 14px; }
+.md-content .md-h1 {
+  font-size: 19px;
+}
+.md-content .md-h2 {
+  font-size: 17px;
+}
+.md-content .md-h3 {
+  font-size: 15px;
+}
+.md-content .md-h4 {
+  font-size: 14px;
+}
 
 .md-content ul,
 .md-content ol {
@@ -2038,7 +2090,7 @@ dialog.replay button.primary:hover:not(:disabled) {
   color: var(--ink);
 }
 
-.replay-controls input[type="date"],
+.replay-controls input[type='date'],
 .replay-controls select {
   min-height: 32px;
   padding: 3px 8px;
@@ -2326,7 +2378,7 @@ dialog.replay button.primary:hover:not(:disabled) {
   }
 
   dialog.replay button,
-  .replay-controls input[type="date"],
+  .replay-controls input[type='date'],
   .replay-controls select {
     min-height: 44px;
   }
@@ -2371,7 +2423,7 @@ dialog.replay button.primary:hover:not(:disabled) {
     border-top-color: var(--ink);
   }
 
-  .mobile-tab[data-view="handoffs"].is-active {
+  .mobile-tab[data-view='handoffs'].is-active {
     border-top-color: var(--accent-amber);
   }
 
@@ -2409,4 +2461,12 @@ dialog.replay button.primary:hover:not(:disabled) {
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.pair-code {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  margin: 4px auto;
+  border-radius: var(--radius-sm);
 }

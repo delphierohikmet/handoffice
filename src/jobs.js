@@ -1,14 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import {
-  readFileSync,
-  readdirSync,
-  mkdirSync,
-  statSync,
-  appendFileSync,
-  accessSync,
-  constants,
-} from 'node:fs'
+import { readFileSync, readdirSync, mkdirSync, statSync, appendFileSync, accessSync, constants } from 'node:fs'
 import { join, delimiter, isAbsolute, dirname, resolve, basename } from 'node:path'
 import { atomic, newId } from './stores/files.js'
 import { check, optional, required } from './errors.js'
@@ -27,13 +19,10 @@ function command(vendor) {
           return [path]
         }
         // Resolve npm-style shims without evaluating batch commands.
-        for (const match of readFileSync(path, 'utf8').matchAll(
-          /"(?:%dp0%|%~dp0)[\\/]?([^"%\r\n]+\.(?:[cm]?js|exe))"/gi,
-        )) {
+        for (const match of readFileSync(path, 'utf8').matchAll(/"(?:%dp0%|%~dp0)[\\/]?([^"%\r\n]+\.(?:[cm]?js|exe))"/gi)) {
           const target = resolve(dirname(path), match[1])
           if (basename(target).toLowerCase() === 'node.exe') continue
-          if (statSync(target, { throwIfNoEntry: false })?.isFile())
-            return /\.exe$/i.test(target) ? [target] : [process.execPath, target]
+          if (statSync(target, { throwIfNoEntry: false })?.isFile()) return /\.exe$/i.test(target) ? [target] : [process.execPath, target]
         }
       } catch {}
     }
@@ -61,11 +50,20 @@ export class Jobs {
       if (j.status === 'running') {
         Object.assign(j, { status: 'lost', endedAt: Date.now() })
         this.save(j)
+        this.giveBack(j)
       }
     }
   }
   save(j) {
     atomic(join(this.dir, j.id, 'job.json'), JSON.stringify(j))
+  }
+  /** A run that did not finish must not keep the handoff: someone else should be able to take it. */
+  giveBack(j) {
+    if (j.status === 'done' || !j.handoffId) return
+    try {
+      const h = this.handoffs.get(j.handoffId)
+      if (h.status === 'accepted' && h.acceptedBy === j.vendor) this.handoffs.reopen(h.id)
+    } catch {}
   }
   list() {
     return [...this.jobs.values()]
@@ -79,45 +77,24 @@ export class Jobs {
   start({ vendor, cwd, prompt = '', handoffId = null }, folders) {
     check(this.running.size < 3, 'Three jobs already running', 409)
     check(
-      folders.some((f) => f.path === required(cwd)) &&
-        isAbsolute(cwd) &&
-        statSync(cwd, { throwIfNoEntry: false })?.isDirectory(),
+      folders.some((f) => f.path === required(cwd)) && isAbsolute(cwd) && statSync(cwd, { throwIfNoEntry: false })?.isDirectory(),
       'Unknown folder',
     )
     check(this.runnable(vendor), 'Agent unavailable', 409)
     const [exe, ...args] = this.resolveCommand(vendor)
     optional(prompt)
-    if (handoffId !== null)
-      prompt = [this.handoffs.brief(handoffId), prompt].filter(Boolean).join('\n\n')
+    if (handoffId !== null) prompt = [this.handoffs.brief(handoffId), prompt].filter(Boolean).join('\n\n')
     required(prompt)
     const id = newId('j'),
       dir = join(this.dir, id),
       report = join(dir, 'report.md')
     mkdirSync(dir)
     atomic(join(dir, 'brief.md'), prompt)
-    if (vendor === 'claude')
-      args.push(
-        '-p',
-        '--permission-mode',
-        'acceptEdits',
-        '--output-format',
-        'json',
-        '--session-id',
-        randomUUID(),
-      )
-    if (vendor === 'codex')
-      args.push(
-        'exec',
-        '--sandbox',
-        'workspace-write',
-        '--skip-git-repo-check',
-        '-C',
-        cwd,
-        '-o',
-        report,
-        '-',
-      )
+    if (vendor === 'claude') args.push('-p', '--permission-mode', 'acceptEdits', '--output-format', 'json', '--session-id', randomUUID())
+    if (vendor === 'codex') args.push('exec', '--sandbox', 'workspace-write', '--skip-git-repo-check', '-C', cwd, '-o', report, '-')
     if (vendor === 'antigravity') {
+      prompt += '\n\nThis is a background run: use your file tools. Shell commands are refused here, so list any that a person should run.'
+      atomic(join(dir, 'brief.md'), prompt)
       const long = Buffer.byteLength(prompt) > 6000 || prompt.startsWith('-')
       args.push(
         '-p',
@@ -129,9 +106,7 @@ export class Jobs {
       )
       if (long) args.push('--add-dir', dir)
     }
-    const env = Object.fromEntries(
-      Object.entries(process.env).filter(([k]) => !/^CLAUDE(?:CODE$|_CODE_)/i.test(k)),
-    )
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^CLAUDE(?:CODE$|_CODE_)/i.test(k)))
     if (handoffId) this.handoffs.accept(handoffId, actor(vendor))
     const j = {
       id,
@@ -158,11 +133,15 @@ export class Jobs {
             const data = JSON.parse(stdout)
             result = data.result ?? data.response ?? result
             if (data.is_error) code = 1
+            // agy reports SUCCESS with an empty answer when a tool it needed was refused.
+            if (!result && data.denied_actions?.length) {
+              code = 1
+              const names = [...new Set(data.denied_actions.map((a) => a.display_name ?? a.action))].join(', ')
+              stderr = 'Stopped without finishing: it needed permission for ' + names + ', and nobody can approve that in a background run.'
+            }
           } catch {}
         }
-        j.result = String(
-          error?.message || (code !== 0 && stderr.trim()) || result || 'Exit code ' + code,
-        )
+        j.result = String(error?.message || (code !== 0 && stderr.trim()) || result || 'Exit code ' + code)
         j.status = code === 0 ? 'done' : 'error'
         if (vendor !== 'codex') atomic(report, j.result)
         if (j.status === 'done' && handoffId && this.handoffs.get(handoffId).status === 'accepted') {
@@ -174,6 +153,7 @@ export class Jobs {
       }
       j.endedAt = Date.now()
       this.save(j)
+      this.giveBack(j)
     }
     let child
     try {
@@ -181,6 +161,7 @@ export class Jobs {
     } catch (e) {
       Object.assign(j, { status: 'error', endedAt: Date.now(), result: e.message })
       this.save(j)
+      this.giveBack(j)
       return { ...j }
     }
     this.running.set(id, child)
@@ -205,11 +186,9 @@ export class Jobs {
     check(child, 'Job is not running', 409)
     if (child.pid) {
       if (process.platform === 'win32') {
-        const kill = spawnSync(
-          join(process.env.SystemRoot, 'System32', 'taskkill.exe'),
-          ['/PID', String(child.pid), '/T', '/F'],
-          { windowsHide: true },
-        )
+        const kill = spawnSync(join(process.env.SystemRoot, 'System32', 'taskkill.exe'), ['/PID', String(child.pid), '/T', '/F'], {
+          windowsHide: true,
+        })
         check(kill.status === 0, 'Could not stop job', 500)
       } else
         try {
@@ -223,6 +202,7 @@ export class Jobs {
     j.status = 'stopped'
     j.endedAt = Date.now()
     this.save(j)
+    this.giveBack(j)
     return { ...j }
   }
   close() {

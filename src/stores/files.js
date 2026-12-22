@@ -1,13 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import {
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-  readdirSync,
-  lstatSync,
-} from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync, readdirSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { check } from '../errors.js'
@@ -27,12 +19,7 @@ export function atomic(path, data) {
   }
 }
 export function writeDoc(path, meta, body = '') {
-  atomic(
-    path,
-    ['---', ...Object.entries(meta).map(([k, v]) => k + ': ' + JSON.stringify(v)), '---', body].join(
-      '\n',
-    ),
-  )
+  atomic(path, ['---', ...Object.entries(meta).map(([k, v]) => k + ': ' + JSON.stringify(v)), '---', body].join('\n'))
 }
 export function readDoc(path) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(readFileSync(path, 'utf8'))
@@ -70,6 +57,16 @@ export class Documents {
     return readdirSync(this.dir)
       .filter((f) => f.endsWith('.md') && this.pattern.test(f.slice(0, -3)))
       .map((f) => f.slice(0, -3))
+  }
+  /** Every readable document. One file broken by hand or by a git merge must not take the others down. */
+  all() {
+    return this.ids().flatMap((id) => {
+      try {
+        return [this.get(id)]
+      } catch {
+        return []
+      }
+    })
   }
   get(id) {
     const path = this.path(id)

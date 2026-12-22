@@ -59,10 +59,7 @@ test('HTTP validation, demo, redaction and persistence', async (t) => {
   const h = await (await post('handoffs', { title: 'Example', rules: ['rule'] })).json()
   const path = 'handoffs/' + h.id
   assert.equal((await (await post(path + '/accept', {})).json()).status, 'accepted')
-  assert.ok(
-    (await (await post(path + '/rules/' + h.rules[0].id + '/release', { reason: 'ok' })).json()).rules[0]
-      .released,
-  )
+  assert.ok((await (await post(path + '/rules/' + h.rules[0].id + '/release', { reason: 'ok' })).json()).rules[0].released)
   await post('memory', { title: 'searchable' })
   assert.equal((await (await fetch(url + '/api/memory?q=search')).json()).notes.length, 1)
   const state = await fetch(url + '/api/state')
@@ -87,10 +84,7 @@ import { get } from 'node:http'
 test('untrusted Host is rejected even from loopback', async (t) => {
   const { url } = await setup(t)
   const response = await new Promise((resolve, reject) =>
-    get(url + '/api/state', { headers: { Host: 'attacker.invalid:' + new URL(url).port } }, resolve).on(
-      'error',
-      reject,
-    ),
+    get(url + '/api/state', { headers: { Host: 'attacker.invalid:' + new URL(url).port } }, resolve).on('error', reject),
   )
   response.resume()
   assert.equal(response.statusCode, 403)

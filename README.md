@@ -1,7 +1,7 @@
 <h1 align="center">Handoffice</h1>
 <p align="center"><b>A live office for your coding agents, where work changes hands without losing the rules.</b></p>
 
-![An isometric office. A Claude Code agent walks a folder to the Codex desk, labelled "2 rules carried".](docs/office.png)
+![A working day in an isometric office. Agents sit at their desks and walk folders to each other, labelled "1 rule carried".](docs/office.gif)
 
 Claude Code, Codex, Antigravity, Gemini CLI and OpenCode each keep their own notes and their own memory. When you move a task from one to another, things get lost. Usually the first thing lost is the one you cared about most: *"never touch the billing table."*
 
@@ -28,7 +28,7 @@ npx handoffice          # your own agents, straight from the sessions you alread
 
 **Replay the day.** Turn any day into a 20 second video, made in your browser. Project and task names are hidden unless you choose to show them.
 
-![Handoff cards in a chain, with a rule carried through three handoffs](docs/handoffs.png)
+![Handoff cards in a chain, with the same rule carried from one to the next](docs/handoffs.png)
 
 ## Connect your agents
 
@@ -51,7 +51,7 @@ npx handoffice connect codex --run
 | Gemini CLI | yes | yes | |
 | OpenCode | yes | yes | |
 
-Any other agent that speaks MCP can use handoffs and memory too.
+Any other agent that speaks MCP can use handoffs and memory too. Antigravity cannot run shell commands when it is started from the office, because nobody is there to approve them; it can still read and write files.
 
 ## On your phone
 
@@ -59,7 +59,7 @@ Any other agent that speaks MCP can use handoffs and memory too.
 npx handoffice --lan
 ```
 
-Open **Phone** in the top bar on your computer and use the link on the same network. The link contains a secret, so treat it like a password. Traffic on your network is not encrypted; use `--lan` only on networks you trust.
+Choose **Pair phone** in the top bar and scan the code with a phone on the same network. The code contains a secret, so treat it like a password. Traffic on your network is not encrypted; use `--lan` only on networks you trust.
 
 ## Privacy and safety
 

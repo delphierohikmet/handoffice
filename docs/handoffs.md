@@ -8,7 +8,7 @@ A handoff is one Markdown file in `~/.handoffice/handoffs`. It holds a title, wh
 
 1. Someone adds a rule: you, or the agent writing the handoff.
 2. When the work is handed on, every rule still in force is copied to the new card with the same id and the same text. This happens in code. The agent writing the card is not asked to repeat the rules, so it cannot forget or reword them.
-3. If an agent creates a new handoff without saying what it continues, Handoffice links it to the handoff that agent had accepted in the same folder. The rules follow.
+3. If an agent creates a new handoff without saying what it continues, or names the wrong one, it still passes on the rules of the handoff it accepted in the same folder, or finished there in the last 12 hours.
 4. A person can lift a rule, with a reason. The rule stays visible on that card, crossed out, and stops travelling.
 
 Each rule is stored with a checksum. If its text is changed in the file, the card shows a warning. The checksum catches accidents and careless edits; it is not a signature, so it does not protect against someone who rewrites both.

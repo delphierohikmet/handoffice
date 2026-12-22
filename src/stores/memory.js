@@ -8,7 +8,7 @@ function words(text) {
     text
       .normalize('NFKC')
       .toLowerCase()
-      .replaceAll('ı', 'i')
+      .replaceAll('\u0131', 'i')
       .replaceAll('ß', 'ss')
       .replaceAll('ς', 'σ')
       .normalize('NFD')
@@ -25,10 +25,7 @@ function grams(w) {
 }
 function fields(text) {
   const list = words(text)
-  return [
-    list.map(token).join(' '),
-    list.flatMap((w) => [...grams(w), ...Array.from(w, token)]).join(' '),
-  ]
+  return [list.map(token).join(' '), list.flatMap((w) => [...grams(w), ...Array.from(w, token)]).join(' ')]
 }
 export class MemoryStore extends Documents {
   constructor(home) {
@@ -95,7 +92,13 @@ export class MemoryStore extends Documents {
       }
       const stamp = [stat.mtimeNs, stat.ctimeNs, stat.size, stat.ino].join('/')
       if (this.cache.get(id)?.stamp === stamp) continue
-      const note = this.get(id)
+      let note
+      try {
+        note = this.get(id)
+        fields([note.title, note.body, ...note.tags].join(' '))
+      } catch {
+        continue
+      }
       this.db.prepare('DELETE FROM notes WHERE id=?').run(id)
       this.db
         .prepare('INSERT INTO notes VALUES(?,?,?,?,?)')

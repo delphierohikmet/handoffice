@@ -3,16 +3,62 @@ export const VENDOR_NAME = { claude: 'Claude Code', codex: 'Codex', antigravity:
 
 export const THEME = {
   light: {
-    room: '#e4eae6', floor: '#d3dcd6', plank: '#c6d1ca', wallA: '#f1f4f1', wallB: '#e6ebe7', trim: '#b3c0b8', window: '#bcd9e6', frame: '#ffffff',
-    deskTop: '#e8d3b0', deskA: '#c9ae84', deskB: '#b3976d', chair: '#56635d', metal: '#8d9a94', lid: '#39443f', cabinet: ['#8fa39a', '#7b9087', '#6b7f77'],
-    paper: '#ffffff', ink: '#1d2523', soft: '#52605a', line: '#b7c3bc', shadow: 'rgba(29,37,35,.14)', leaf: '#4f8a5b', pot: '#b4683f',
-    folder: '#e2a72e', folderDark: '#b98216', rule: '#a83a26', ok: '#2f7d4f', rug: .16,
+    room: '#e4eae6',
+    floor: '#d3dcd6',
+    plank: '#c6d1ca',
+    wallA: '#f1f4f1',
+    wallB: '#e6ebe7',
+    trim: '#b3c0b8',
+    window: '#bcd9e6',
+    frame: '#ffffff',
+    deskTop: '#e8d3b0',
+    deskA: '#c9ae84',
+    deskB: '#b3976d',
+    chair: '#56635d',
+    metal: '#8d9a94',
+    lid: '#39443f',
+    cabinet: ['#8fa39a', '#7b9087', '#6b7f77'],
+    paper: '#ffffff',
+    ink: '#1d2523',
+    soft: '#52605a',
+    line: '#b7c3bc',
+    shadow: 'rgba(29,37,35,.14)',
+    leaf: '#4f8a5b',
+    pot: '#b4683f',
+    folder: '#e2a72e',
+    folderDark: '#b98216',
+    rule: '#a83a26',
+    ok: '#2f7d4f',
+    rug: 0.16,
   },
   dark: {
-    room: '#141b1e', floor: '#222c30', plank: '#1c2529', wallA: '#2b373c', wallB: '#253035', trim: '#3d4c52', window: '#27405a', frame: '#46565c',
-    deskTop: '#8d7450', deskA: '#6d583b', deskB: '#59472e', chair: '#4b5a60', metal: '#66767c', lid: '#0f1517', cabinet: ['#5c7178', '#4c6067', '#415359'],
-    paper: '#f2f0e8', ink: '#1d2523', soft: '#4c5954', line: '#8f9a94', shadow: 'rgba(0,0,0,.32)', leaf: '#4b7f58', pot: '#8f5535',
-    folder: '#e2a72e', folderDark: '#a87512', rule: '#a83a26', ok: '#2f7d4f', rug: .3,
+    room: '#141b1e',
+    floor: '#222c30',
+    plank: '#1c2529',
+    wallA: '#2b373c',
+    wallB: '#253035',
+    trim: '#3d4c52',
+    window: '#27405a',
+    frame: '#46565c',
+    deskTop: '#8d7450',
+    deskA: '#6d583b',
+    deskB: '#59472e',
+    chair: '#4b5a60',
+    metal: '#66767c',
+    lid: '#0f1517',
+    cabinet: ['#5c7178', '#4c6067', '#415359'],
+    paper: '#f2f0e8',
+    ink: '#1d2523',
+    soft: '#4c5954',
+    line: '#8f9a94',
+    shadow: 'rgba(0,0,0,.32)',
+    leaf: '#4b7f58',
+    pot: '#8f5535',
+    folder: '#e2a72e',
+    folderDark: '#a87512',
+    rule: '#a83a26',
+    ok: '#2f7d4f',
+    rug: 0.3,
   },
 }
 
@@ -28,6 +74,6 @@ export function hash(s) {
 /** Multiply (f < 1) or lift (f > 1) a #rrggbb colour. */
 export function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16)
-  const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(f <= 1 ? v * f : v + (255 - v) * (f - 1)))
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(f <= 1 ? v * f : v + (255 - v) * (f - 1)))
   return `rgb(${c.join(',')})`
 }

@@ -21,11 +21,7 @@ const types = {
 }
 const actor = { kind: 'human', name: 'human' }
 async function body(req) {
-  check(
-    /^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? ''),
-    'Expected application/json',
-    415,
-  )
+  check(/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? ''), 'Expected application/json', 415)
   const chunks = []
   let size = 0
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
@@ -42,17 +38,7 @@ async function body(req) {
   check(data && typeof data === 'object' && !Array.isArray(data), 'Expected JSON object')
   return data
 }
-export function createServer({
-  office,
-  handoffs: h,
-  memory,
-  jobs,
-  token,
-  lan = false,
-  port = 0,
-  demo = false,
-  version,
-}) {
+export function createServer({ office, handoffs: h, memory, jobs, token, lan = false, port = 0, demo = false, version }) {
   const addresses = lan
     ? Object.values(networkInterfaces())
         .flat()
@@ -79,10 +65,7 @@ export function createServer({
       vendors: Object.fromEntries(
         vendors.map((v) => {
           const runnable = jobs.runnable(v)
-          return [
-            v,
-            { found: !!office.adapters?.find((a) => a.vendor === v)?.found() || runnable, runnable },
-          ]
+          return [v, { found: !!office.adapters?.find((a) => a.vendor === v)?.found() || runnable, runnable }]
         }),
       ),
       memoryCount: memory.count(),
@@ -145,11 +128,7 @@ export function createServer({
       const { host, origin } = req.headers
       const local = req.socket.remoteAddress === '127.0.0.1'
       const hosts = ['localhost', '127.0.0.1', ...addresses].map((a) => a + ':' + port)
-      check(
-        hosts.includes(host) && (!Object.hasOwn(req.headers, 'origin') || origin === 'http://' + host),
-        'Forbidden host or origin',
-        403,
-      )
+      check(hosts.includes(host) && (!Object.hasOwn(req.headers, 'origin') || origin === 'http://' + host), 'Forbidden host or origin', 403)
       check(req.url.startsWith('/') && !req.url.startsWith('//'), 'Invalid URL')
       const url = new URL(req.url, 'http://' + host),
         q = url.searchParams,
@@ -159,8 +138,7 @@ export function createServer({
         check(authorized(q.get('token')), 'Invalid token', 403)
         res.writeHead(302, {
           Location: '/',
-          'Set-Cookie':
-            'handoffice=' + encodeURIComponent(token) + '; Path=/; HttpOnly; SameSite=Strict',
+          'Set-Cookie': 'handoffice=' + encodeURIComponent(token) + '; Path=/; HttpOnly; SameSite=Strict',
         })
         return res.end()
       }
@@ -177,9 +155,7 @@ export function createServer({
       if (route === 'GET /api/day') {
         const date = q.get('date')
         check(
-          /^\d{4}-\d\d-\d\d$/.test(date) &&
-            Number.isFinite(Date.parse(date)) &&
-            new Date(date).toISOString().startsWith(date),
+          /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().startsWith(date),
           'Invalid date',
         )
         return send(office.day(date, h.list()))
@@ -189,7 +165,7 @@ export function createServer({
         return json({
           url:
             lan && addresses.length && secret.length
-              ? 'http://' + addresses[0] + ':' + port + '/?token=' + encodeURIComponent(token)
+              ? 'http://' + (typeof lan === 'string' ? lan : addresses[0]) + ':' + port + '/?token=' + encodeURIComponent(token)
               : null,
         })
       }
@@ -197,7 +173,7 @@ export function createServer({
       const card = /^\/api\/handoffs\/([^/]+)\/(.+)$/.exec(path)
       if (card) {
         const [, id, action] = card
-        if (method === 'GET' && action === 'brief') return send({ text: h.brief(id) })
+        if (method === 'GET' && action === 'brief') return json({ text: h.brief(id) })
         if (method === 'POST') {
           if (action === 'accept') return send(h.accept(id, actor))
           if (['complete', 'decline'].includes(action)) return send(h[action](id, data, actor))
@@ -206,16 +182,17 @@ export function createServer({
           if (release) return send(h.releaseRule(id, release[1], data.reason, actor))
         }
       }
+      // Notes are not masked: they are edited here, and saving a masked note would destroy the original.
       if (route === 'GET /api/memory') {
         const project = q.get('project')
-        return send({
+        return json({
           notes: q.get('q') ? memory.search(q.get('q'), { project }) : memory.list({ project }),
         })
       }
-      if (route === 'POST /api/memory') return send(memory.add(data, actor))
+      if (route === 'POST /api/memory') return json(memory.add(data, actor))
       const note = /^\/api\/memory\/([^/]+)$/.exec(path)
-      if (note && method === 'PUT') return send(memory.update(note[1], data, actor))
-      if (note && method === 'DELETE') return send(memory.remove(note[1]))
+      if (note && method === 'PUT') return json(memory.update(note[1], data, actor))
+      if (note && method === 'DELETE') return json(memory.remove(note[1]))
       const stop = /^POST \/api\/jobs\/([^/]+)\/stop$/.exec(route)
       if (stop || route === 'POST /api/jobs') {
         check(!demo, 'The demo does not run real agents.', 409)
