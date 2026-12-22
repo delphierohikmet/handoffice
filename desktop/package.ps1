@@ -1,0 +1,46 @@
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+$DesktopDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RepoDir = Split-Path -Parent $DesktopDir
+$DistRoot = Join-Path $DesktopDir 'dist'
+$OutDir = Join-Path $DistRoot 'Handoffice-windows'
+$CoreDir = Join-Path $OutDir 'core'
+$ZipPath = Join-Path $DistRoot 'Handoffice-windows.zip'
+
+Push-Location $DesktopDir
+try {
+    cargo build --release
+    if ($LASTEXITCODE -ne 0) {
+        throw "cargo build --release failed with exit code $LASTEXITCODE"
+    }
+} finally {
+    Pop-Location
+}
+
+$ExeSource = Join-Path $DesktopDir 'target\release\handoffice-desktop.exe'
+if (-not (Test-Path $ExeSource)) {
+    throw "Expected binary not found at $ExeSource"
+}
+
+if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
+if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
+New-Item -ItemType Directory -Force -Path $CoreDir | Out-Null
+
+Copy-Item $ExeSource (Join-Path $OutDir 'handoffice-desktop.exe')
+
+foreach ($item in @('bin', 'src', 'web', 'package.json', 'LICENSE')) {
+    $src = Join-Path $RepoDir $item
+    if (-not (Test-Path $src)) {
+        throw "Missing core item: $src"
+    }
+    Copy-Item -Recurse -Force $src (Join-Path $CoreDir $item)
+}
+
+Compress-Archive -Path $OutDir -DestinationPath $ZipPath -Force
+
+$exeSize = (Get-Item (Join-Path $OutDir 'handoffice-desktop.exe')).Length
+$zipSize = (Get-Item $ZipPath).Length
+Write-Output ("Packaged: {0}" -f $OutDir)
+Write-Output ("Archive:  {0} ({1:N2} MB)" -f $ZipPath, ($zipSize / 1MB))
+Write-Output ("Binary:   {0:N2} MB" -f ($exeSize / 1MB))
