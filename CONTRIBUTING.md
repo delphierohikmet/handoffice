@@ -1,5 +1,7 @@
 # Contributing
 
+Looking for something to do? See the [roadmap](ROADMAP.md).
+
 ```bash
 npm test          # everything, no setup
 npm run demo      # the office with a made-up team

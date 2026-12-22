@@ -218,7 +218,7 @@ class Film {
     }
     c.fillStyle = T.ink
     c.font = `650 24px ${FONT}`
-    c.fillText('npx handoffice', x, y + 300)
+    c.fillText('handoffice', x, y + 300)
   }
 }
 

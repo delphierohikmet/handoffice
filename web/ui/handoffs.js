@@ -765,7 +765,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
                 'div',
                 { className: 'empty-command-row' },
                 el('span', { className: 'empty-command-label', textContent: t('Explore sample chains') }),
-                el('code', { className: 'inline-cmd mono', textContent: 'npx handoffice --demo' }),
+                el('code', { className: 'inline-cmd mono', textContent: 'handoffice --demo' }),
               ),
               el(
                 'div',

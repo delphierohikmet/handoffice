@@ -24,7 +24,7 @@ RULES (carried word for word; only a human can lift them)
 1. Never run migrations against the production database.
 ```
 
-Print exactly what an agent would get with `npx handoffice brief <id>`.
+Print exactly what an agent would get with `handoffice brief <id>`.
 
 ## MCP tools
 

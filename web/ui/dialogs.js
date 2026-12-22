@@ -1549,7 +1549,7 @@ export function openPairDialog({ getPairInfo, onAnnounce }) {
         appendChildren(content, [
           el('p', { className: 'dialog-note', textContent: t('Handoffice is only open to this computer right now.') }),
           el('p', { className: 'dialog-note', textContent: t('To use it from your phone, start it like this:') }),
-          el('pre', { className: 'md-code' }, el('code', { textContent: 'npx handoffice --lan' })),
+          el('pre', { className: 'md-code' }, el('code', { textContent: 'handoffice --lan' })),
         ])
       }
     })

@@ -9,12 +9,16 @@ Handoffice shows all your agents in one room, lets you give them work and check 
 
 ## Try it
 
-You need Node.js 22.13 or newer. There is nothing else to install.
+You need Node.js 22.13 or newer and git. There is nothing else to install.
 
 ```bash
-npx handoffice --demo   # a made-up team, to look around
-npx handoffice          # your own agents, straight from the sessions you already have
+git clone https://github.com/delphierohikmet/handoffice
+cd handoffice
+node bin/handoffice.js --demo   # a made-up team, to look around
+node bin/handoffice.js          # your own agents, straight from the sessions you already have
 ```
+
+To type just `handoffice` anywhere, run `npm link` once in that folder. The commands below assume that.
 
 ## What it does
 
@@ -41,11 +45,11 @@ npx handoffice          # your own agents, straight from the sessions you alread
 Watching works right away. To let agents create handoffs and use the shared memory, connect them once:
 
 ```bash
-npx handoffice connect claude --run
-npx handoffice connect codex --run
+handoffice connect claude --run
+handoffice connect codex --run
 ```
 
-`npx handoffice connect` lists the command or settings for every supported agent. Then just say it:
+`handoffice connect` lists the command or settings for every supported agent. Then just say it:
 
 > Hand this over to Codex. It must not run migrations against production.
 
@@ -67,7 +71,7 @@ Any other agent that speaks MCP can use handoffs and memory too. Antigravity can
 ## On your phone
 
 ```bash
-npx handoffice --lan
+handoffice --lan
 ```
 
 Choose **Pair phone** in the top bar and scan the code with a phone on the same network. The code contains a secret, so treat it like a password. Traffic on your network is not encrypted; use `--lan` only on networks you trust.
@@ -97,6 +101,8 @@ What rules can and cannot do: Handoffice guarantees that the next agent *receive
 Everything lives in `~/.handoffice` (or `HANDOFFICE_HOME`) as Markdown you can read, edit, back up or keep in git. See [how handoffs work](docs/handoffs.md) for the format.
 
 ## Contributing
+
+What is still missing is in the [roadmap](ROADMAP.md); take what you like.
 
 There are no dependencies and no build step: clone, run `npm test`, start with `npm run demo`. Support for another agent is one file in `src/adapters`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
