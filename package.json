@@ -11,6 +11,6 @@
     "demo": "node bin/handoffice.js --demo",
     "test": "node --test"
   },
-  "keywords": ["claude-code", "codex", "antigravity", "gemini-cli", "opencode", "ai-agents", "handoff", "agent-memory", "mcp", "multi-agent"],
+  "keywords": ["claude-code", "codex", "antigravity", "gemini-cli", "opencode", "cursor", "copilot-cli", "aider", "ai-agents", "handoff", "agent-memory", "mcp", "multi-agent"],
   "license": "MIT"
 }
