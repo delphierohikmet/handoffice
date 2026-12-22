@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline'
 import { readFileSync } from 'node:fs'
-import { vendors, UserError } from './errors.js'
+import { setTimeout as delay } from 'node:timers/promises'
+import { vendors, UserError, check } from './errors.js'
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const text = { type: 'string' },
@@ -30,8 +31,53 @@ function vendor(client) {
   const name = String(client?.name ?? client ?? '').toLowerCase()
   return vendors.find((v) => name.includes(v)) ?? (name.includes('agy') ? 'antigravity' : 'agent')
 }
-export async function runMcp({ handoffs: h, memory: m, client, input = process.stdin, output = process.stdout }) {
+function summary({ id, title, vendor, project, status, createdAt, updatedAt }) {
+  return { id, title, vendor, project, status, createdAt, updatedAt }
+}
+export async function runMcp({
+  handoffs: h,
+  memory: m,
+  tasks,
+  questions,
+  client,
+  input = process.stdin,
+  output = process.stdout,
+  taskId = process.env.HANDOFFICE_TASK || null,
+  waitMs = 40000,
+}) {
   const actor = { kind: 'agent', name: vendor(client) }
+  const taskKey = { ...text, pattern: '^t_[a-z0-9]{10}$' }
+  function ownTask(id) {
+    check(taskId && (!id || id === taskId), 'Only the current task is available')
+    return tasks.get(taskId)
+  }
+  function canClose(id) {
+    check(
+      !tasks?.list().some((t) => t.handoffId === id && t.claimed && !['done', 'cancelled'].includes(t.status)),
+      'This handoff will close on task approval',
+    )
+  }
+  async function ask({ text, options, cwd = process.cwd() }) {
+    const task = taskId ? ownTask() : null
+    let question = questions.create({
+      taskId,
+      vendor: task?.runs.at(-1)?.vendor ?? task?.activeVendor ?? actor.name,
+      cwd: task?.cwd ?? cwd,
+      project: task?.project,
+      text,
+      options,
+    })
+    const deadline = Date.now() + waitMs
+    while (question.status === 'open' && Date.now() < deadline) {
+      await delay(Math.min(250, deadline - Date.now()))
+      question = questions.get(question.id)
+    }
+    if (question.status === 'answered') return question.answer
+    if (question.status === 'withdrawn') return 'Question withdrawn.'
+    return taskId
+      ? 'No answer yet. End your turn now; you will be continued with the answer.'
+      : 'No answer yet. Use check_answer with id ' + question.id
+  }
   const tools = [
     tool(
       'list_handoffs',
@@ -64,10 +110,14 @@ export async function runMcp({ handoffs: h, memory: m, client, input = process.s
       },
     ),
     tool('accept_handoff', 'Claim an open handoff as this client.', { id }, ['id'], (a) => h.accept(a.id, actor)),
-    tool('complete_handoff', 'Close work and record the result.', { id, result: nonempty }, ['id', 'result'], (a) =>
-      h.complete(a.id, a, actor),
-    ),
-    tool('decline_handoff', 'Decline work and record why.', { id, reason: nonempty }, ['id', 'reason'], (a) => h.decline(a.id, a, actor)),
+    tool('complete_handoff', 'Close work and record the result.', { id, result: nonempty }, ['id', 'result'], (a) => {
+      canClose(a.id)
+      return h.complete(a.id, a, actor)
+    }),
+    tool('decline_handoff', 'Decline work and record why.', { id, reason: nonempty }, ['id', 'reason'], (a) => {
+      canClose(a.id)
+      return h.decline(a.id, a, actor)
+    }),
     tool('add_rule', 'Append a binding rule verbatim. Only humans can release rules.', { id, text: nonempty }, ['id', 'text'], (a) =>
       h.addRule(a.id, a.text, actor),
     ),
@@ -86,7 +136,45 @@ export async function runMcp({ handoffs: h, memory: m, client, input = process.s
       ['title', 'body'],
       (a) => m.add(a, actor),
     ),
+    tool(
+      'propose_task',
+      'Propose a backlog task. Only a person can queue it.',
+      { title: nonempty, prompt: nonempty, cwd: nonempty, vendor: { type: 'string', enum: vendors }, rules: array, handoffId: id },
+      ['title', 'prompt', 'cwd', 'vendor'],
+      (a) => tasks.create(a, actor),
+    ),
+    tool('list_tasks', 'List recent task summaries.', { project: text, status: text }, [], ({ project, status }) =>
+      tasks
+        .list()
+        .filter((t) => (!project || t.project === project) && (!status || t.status === status))
+        .slice(0, 100)
+        .map(summary),
+    ),
+    tool('get_task', 'Read your task, active rules and thread.', { id: taskKey }, [], ({ id }) => {
+      const task = ownTask(id)
+      const inherited = task.handoffId
+        ? h
+            .get(task.handoffId)
+            .rules.filter((r) => !r.released)
+            .map((r) => r.text)
+        : []
+      return { ...summary(task), rules: [...inherited, ...task.rules], prompt: task.prompt, thread: task.thread }
+    }),
+    tool(
+      'ask_person',
+      'Ask a person for a decision. Waits up to 40 seconds.',
+      { text: nonempty, options: array, cwd: nonempty },
+      ['text'],
+      ask,
+    ),
+    tool('check_answer', 'Check a previous question.', { id: { ...text, pattern: '^q_[a-z0-9]{10}$' } }, ['id'], ({ id }) => {
+      const q = questions.get(id)
+      check(q.taskId === taskId && (taskId || q.vendor === actor.name), 'Question belongs to another agent')
+      return { id, status: q.status, answer: q.answer }
+    }),
+    tool('read_messages', 'Read the current task thread, including waiting messages.', {}, [], () => ownTask().thread),
   ]
+  const pending = new Set()
   for await (const line of createInterface({ input, crlfDelay: Infinity })) {
     let request,
       id = null
@@ -138,17 +226,26 @@ export async function runMcp({ handoffs: h, memory: m, client, input = process.s
         fail(-32602, 'Unknown tool or invalid arguments')
         continue
       }
-      try {
-        const value = t.call(a)
+      const reply = (value) =>
         send({
           result: {
             content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }],
           },
         })
-      } catch (e) {
+      const error = (e) => {
         if (e instanceof UserError) send({ result: { isError: true, content: [{ type: 'text', text: e.message }] } })
         else fail(-32603, 'Internal error')
       }
+      try {
+        const value = t.call(a)
+        if (value instanceof Promise) {
+          const response = value.then(reply, error).finally(() => pending.delete(response))
+          pending.add(response)
+        } else reply(value)
+      } catch (e) {
+        error(e)
+      }
     } else fail(-32601, 'Method not found')
   }
+  await Promise.all(pending)
 }
