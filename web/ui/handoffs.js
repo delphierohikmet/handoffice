@@ -1,3 +1,4 @@
+import { t, tn, tError, formatRelative, formatDateTime, formatDuration } from './i18n.js'
 import {
   el,
   clear,
@@ -5,12 +6,11 @@ import {
   vendorLabel,
   vendorShort,
   vendorColorClass,
-  HANDOFF_STATUS_LABELS,
-  JOB_STATUS_LABELS,
-  formatRelative,
-  formatDateTime,
-  formatDuration,
+  handoffStatusLabel,
+  jobStatusLabel,
+  canWrite,
   copyText,
+  cssEscape,
   withPreservedState,
 } from './dom.js'
 
@@ -23,7 +23,7 @@ function countRuleCarry(handoff, rule, byId) {
     if (seen.has(current.parentId)) break
     const parent = byId.get(current.parentId)
     if (!parent) break
-    seen.add(parent.id)
+    seen.add(current.parentId)
     const hasRule = Array.isArray(parent.rules) && parent.rules.some((r) => r.id === rule.id)
     if (!hasRule) break
     count += 1
@@ -80,7 +80,6 @@ function buildChains(handoffs) {
     if (items.length > 0) chains.push(items)
   }
 
-  // Include any handoffs involved in an unexpected cycle.
   for (const h of handoffs) {
     if (!visited.has(h.id)) {
       const items = flatten(h)
@@ -106,7 +105,7 @@ function projectNameFromHandoff(h) {
   return parts.length ? parts[parts.length - 1] : h.cwd
 }
 
-export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshState }) {
+export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshState, onNewTaskForHandoff }) {
   let state = null
   let statusFilter = 'all'
   let projectFilter = ''
@@ -120,32 +119,26 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     'select',
     {
       className: 'field-select filter-select',
-      'aria-label': 'Filter by status',
+      'aria-label': t('Filter by status'),
       onChange: () => {
         statusFilter = statusSelect.value
         lastRenderKey = ''
         render()
       },
     },
-    el('option', { value: 'all', textContent: 'All statuses' }),
-    el('option', { value: 'open', textContent: 'Open' }),
-    el('option', { value: 'accepted', textContent: 'Accepted' }),
-    el('option', { value: 'done', textContent: 'Done' }),
-    el('option', { value: 'declined', textContent: 'Declined' }),
   )
 
   const projectSelect = el(
     'select',
     {
       className: 'field-select filter-select',
-      'aria-label': 'Filter by project',
+      'aria-label': t('Filter by project'),
       onChange: () => {
         projectFilter = projectSelect.value
         lastRenderKey = ''
         render()
       },
     },
-    el('option', { value: '', textContent: 'All projects' }),
   )
 
   const newBtn = el(
@@ -156,26 +149,38 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
       onClick: () => openCreateDialog(),
     },
     svgIcon('plus', 15),
-    'New handoff',
+    t('New handoff'),
   )
 
+  const headerTitle = el('h1', { className: 'view-title', textContent: t('Handoffs') })
+  const headerSub = el('p', { className: 'view-subtitle', textContent: t('Work moves between desks. Rules travel word for word.') })
   const header = el(
     'div',
     { className: 'view-header' },
-    el(
-      'div',
-      { className: 'view-header-title' },
-      el('h1', { className: 'view-title', textContent: 'Handoffs' }),
-      el('p', { className: 'view-subtitle', textContent: 'Work moves between desks. Rules travel word for word.' }),
-    ),
+    el('div', { className: 'view-header-title' }, headerTitle, headerSub),
     el('div', { className: 'view-header-controls' }, statusSelect, projectSelect, newBtn),
   )
 
-  const jobsSection = el('section', { className: 'jobs-section', 'aria-label': 'Agent jobs', hidden: true })
+  const jobsSection = el('section', { className: 'jobs-section', 'aria-label': t('Agent jobs'), hidden: true })
   const chainsList = el('div', { className: 'chains-list' })
   const body = el('div', { className: 'view-body handoffs-body' }, jobsSection, chainsList)
 
   root.replaceChildren(header, body)
+
+  function updateStatusOptions() {
+    clear(statusSelect)
+    const opts = [
+      ['all', t('All statuses')],
+      ['open', t('Open')],
+      ['accepted', t('Accepted')],
+      ['done', t('Done')],
+      ['declined', t('Declined')],
+    ]
+    for (const [val, label] of opts) {
+      statusSelect.appendChild(el('option', { value: val, textContent: label, selected: statusFilter === val }))
+    }
+  }
+  updateStatusOptions()
 
   function openCreateDialog(parentHandoff = null) {
     dialogs.openHandoffFormDialog({
@@ -189,7 +194,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
         : {},
       onSubmit: async (payload) => {
         const created = await api.createHandoff(payload)
-        onAnnounce(`Handoff "${created.title}" created.`)
+        onAnnounce(t('Handoff "{title}" created.', { title: created.title }))
         await onRefreshState()
       },
     })
@@ -223,7 +228,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     render()
     try {
       await api.stopJob(jobId)
-      onAnnounce('Job stopped.')
+      onAnnounce(t('Job stopped.'))
       await onRefreshState()
     } catch (error) {
       jobErrors.set(jobId, error?.message || 'Could not stop job.')
@@ -243,7 +248,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     const sorted = Array.from(projects).sort((a, b) => a.localeCompare(b))
     const current = projectFilter
     clear(projectSelect)
-    projectSelect.appendChild(el('option', { value: '', textContent: 'All projects', selected: !current }))
+    projectSelect.appendChild(el('option', { value: '', textContent: t('All projects'), selected: !current }))
     for (const p of sorted) {
       projectSelect.appendChild(el('option', { value: p, textContent: p, selected: p === current }))
     }
@@ -254,6 +259,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     const activeJobs = jobs.filter((j) => j.status === 'running')
     const recentJobs = jobs.filter((j) => j.status !== 'running').slice(0, 5)
     const display = activeJobs.concat(recentJobs)
+    const writable = canWrite(state)
 
     clear(jobsSection)
     if (display.length === 0) {
@@ -273,20 +279,21 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
       const errorText = jobErrors.get(job.id)
       const isBusy = busyJobs.has(job.id)
 
-      const stopBtn = isRunning
-        ? el(
-            'button',
-            {
-              type: 'button',
-              className: 'btn btn-danger btn-sm',
-              dataset: { focusKey: `stop-job:${job.id}` },
-              disabled: isBusy,
-              onClick: () => runStopJob(job.id),
-            },
-            svgIcon('stop', 13),
-            isBusy ? 'Stopping…' : 'Stop',
-          )
-        : null
+      const stopBtn =
+        isRunning && writable
+          ? el(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-danger btn-sm',
+                dataset: { focusKey: `stop-job:${job.id}` },
+                disabled: isBusy,
+                onClick: () => runStopJob(job.id),
+              },
+              svgIcon('stop', 13),
+              isBusy ? t('Stopping…') : t('Stop'),
+            )
+          : null
 
       list.appendChild(
         el(
@@ -299,8 +306,8 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
               'div',
               { className: 'job-row-title' },
               el('span', { className: `vendor-dot ${vendorColorClass(job.vendor)}`, 'aria-hidden': 'true' }),
-              el('span', { className: 'job-vendor', textContent: vendorLabel(job.vendor) }),
-              el('span', { className: `job-status job-status-${job.status}`, textContent: JOB_STATUS_LABELS[job.status] || job.status }),
+              el('span', { className: 'job-vendor', textContent: vendorLabel(job.vendor, state) }),
+              el('span', { className: `job-status job-status-${job.status}`, textContent: jobStatusLabel(job.status) }),
               elapsed ? el('span', { className: 'job-time tabular', textContent: elapsed }) : null,
             ),
             el(
@@ -320,7 +327,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
                 : null,
             ),
             job.result ? el('p', { className: 'job-result', textContent: job.result }) : null,
-            errorText ? el('div', { className: 'form-error', role: 'alert', textContent: errorText }) : null,
+            errorText ? el('div', { className: 'form-error', role: 'alert', textContent: tError(errorText) }) : null,
           ),
           stopBtn ? el('div', { className: 'job-row-actions' }, stopBtn) : null,
         ),
@@ -331,7 +338,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
       el(
         'div',
         { className: 'section-header' },
-        el('h2', { className: 'section-title', textContent: activeJobs.length > 0 ? 'Running jobs' : 'Recent jobs' }),
+        el('h2', { className: 'section-title', textContent: activeJobs.length > 0 ? t('Running jobs') : t('Recent jobs') }),
         el('span', { className: 'section-count tabular', textContent: String(display.length) }),
       ),
       list,
@@ -342,33 +349,35 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     const carryCount = countRuleCarry(handoff, rule, byId)
     const isReleased = Boolean(rule.released)
     const isTampered = rule.tampered === true
+    const writable = canWrite(state)
 
-    const metaParts = [carryCount > 0 ? `Carried through ${carryCount} handoff${carryCount === 1 ? '' : 's'}` : 'New on this card']
-    if (rule.addedBy) metaParts.push(`Added by ${rule.addedBy}`)
+    const metaParts = [carryCount > 0 ? tn('Carried through {n} handoff', 'Carried through {n} handoffs', carryCount) : t('New on this card')]
+    if (rule.addedBy) metaParts.push(t('Added by {name}', { name: rule.addedBy }))
     if (Number.isFinite(rule.addedAt)) metaParts.push(formatDateTime(rule.addedAt))
 
-    const releaseBtn = !isReleased
-      ? el(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-quiet btn-sm rule-release-btn',
-            dataset: { focusKey: `release:${handoff.id}:${rule.id}` },
-            onClick: () => {
-              dialogs.openReleaseRuleDialog({
-                handoff,
-                rule,
-                onSubmit: async (reason) => {
-                  await api.releaseHandoffRule(handoff.id, rule.id, reason)
-                  onAnnounce('Rule released.')
-                  await onRefreshState()
-                },
-              })
+    const releaseBtn =
+      !isReleased && writable
+        ? el(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-quiet btn-sm rule-release-btn',
+              dataset: { focusKey: `release:${handoff.id}:${rule.id}` },
+              onClick: () => {
+                dialogs.openReleaseRuleDialog({
+                  handoff,
+                  rule,
+                  onSubmit: async (reason) => {
+                    await api.releaseHandoffRule(handoff.id, rule.id, reason)
+                    onAnnounce(t('Rule released.'))
+                    await onRefreshState()
+                  },
+                })
+              },
             },
-          },
-          'Release rule',
-        )
-      : null
+            t('Release rule'),
+          )
+        : null
 
     return el(
       'li',
@@ -380,7 +389,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
             'div',
             { className: 'rule-tampered-warning', role: 'alert' },
             svgIcon('alert', 15),
-            el('span', { textContent: 'Warning: this rule text was changed on disk and no longer matches its checksum.' }),
+            el('span', { textContent: t('Warning: this rule text was changed on disk and no longer matches its checksum.') }),
           )
         : null,
       el(
@@ -394,7 +403,11 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
           isReleased
             ? el('p', {
                 className: 'rule-released-note',
-                textContent: `Released by ${rule.released.by || 'human'} · ${formatDateTime(rule.released.at)}. Reason: ${rule.released.reason || 'none given'}`,
+                textContent: t('Released by {by} · {time}. Reason: {reason}', {
+                  by: rule.released.by || t('human'),
+                  time: formatDateTime(rule.released.at),
+                  reason: rule.released.reason || t('none given'),
+                }),
               })
             : null,
         ),
@@ -407,7 +420,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     const project = projectNameFromHandoff(h)
     const rules = Array.isArray(h.rules) ? h.rules : []
     const errorMsg = cardErrors.get(h.id)
-    const activeJob = (state?.jobs || []).find((j) => j.handoffId === h.id && j.status === 'running')
+    const writable = canWrite(state)
 
     const head = el(
       'div',
@@ -416,17 +429,17 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
         'div',
         { className: 'handoff-route' },
         el('span', { className: `vendor-dot ${vendorColorClass(h.from)}`, 'aria-hidden': 'true' }),
-        el('span', { className: 'handoff-party', textContent: vendorShort(h.from) }),
+        el('span', { className: 'handoff-party', textContent: vendorShort(h.from, state) }),
         svgIcon('arrow-right', 14),
         el('span', { className: `vendor-dot ${vendorColorClass(h.to)}`, 'aria-hidden': 'true' }),
-        el('span', { className: 'handoff-party', textContent: vendorShort(h.to) }),
+        el('span', { className: 'handoff-party', textContent: vendorShort(h.to, state) }),
       ),
       el(
         'div',
         { className: 'handoff-head-meta' },
-        el('span', { className: `handoff-status status-${h.status}`, textContent: HANDOFF_STATUS_LABELS[h.status] || h.status }),
+        el('span', { className: `handoff-status status-${h.status}`, textContent: handoffStatusLabel(h.status) }),
         project ? el('span', { className: 'handoff-project', textContent: project }) : null,
-        chainLength > 1 ? el('span', { className: 'handoff-step tabular', textContent: `${stepIndex + 1} of ${chainLength}` }) : null,
+        chainLength > 1 ? el('span', { className: 'handoff-step tabular', textContent: t('{i} of {n}', { i: stepIndex + 1, n: chainLength }) }) : null,
         el('span', { className: 'handoff-time tabular', textContent: formatRelative(h.createdAt, state.now) }),
         el('span', { className: 'handoff-id mono', textContent: h.id }),
       ),
@@ -436,14 +449,14 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
       rules.length > 0
         ? el(
             'div',
-            { className: 'rules-stamp', 'aria-label': 'Rules' },
+            { className: 'rules-stamp', 'aria-label': t('Rules') },
             el(
               'div',
               { className: 'rules-stamp-header' },
-              el('span', { className: 'rules-stamp-title', textContent: 'Rules' }),
+              el('span', { className: 'rules-stamp-title', textContent: t('Rules') }),
               el('span', {
                 className: 'rules-stamp-count tabular',
-                textContent: rules.some((r) => r.tampered) ? 'Checksum mismatch' : `${rules.filter((r) => !r.released).length} active`,
+                textContent: rules.some((r) => r.tampered) ? t('Checksum mismatch') : t('{n} active', { n: rules.filter((r) => !r.released).length }),
               }),
             ),
             el('ul', { className: 'rules-list' }, ...rules.map((rule) => renderRuleItem(h, rule, byId))),
@@ -453,42 +466,22 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     const details = el('div', { className: 'handoff-details' })
     if (h.done && h.done.trim()) {
       details.appendChild(
-        el(
-          'div',
-          { className: 'handoff-field' },
-          el('h4', { className: 'handoff-field-label', textContent: 'Done' }),
-          el('p', { className: 'handoff-field-text', textContent: h.done }),
-        ),
+        el('div', { className: 'handoff-field' }, el('h4', { className: 'handoff-field-label', textContent: t('Done') }), el('p', { className: 'handoff-field-text', textContent: h.done })),
       )
     }
     if (h.next && h.next.trim()) {
       details.appendChild(
-        el(
-          'div',
-          { className: 'handoff-field' },
-          el('h4', { className: 'handoff-field-label', textContent: 'Next' }),
-          el('p', { className: 'handoff-field-text', textContent: h.next }),
-        ),
+        el('div', { className: 'handoff-field' }, el('h4', { className: 'handoff-field-label', textContent: t('Next') }), el('p', { className: 'handoff-field-text', textContent: h.next })),
       )
     }
     if (Array.isArray(h.decisions) && h.decisions.length > 0) {
       details.appendChild(
-        el(
-          'div',
-          { className: 'handoff-field' },
-          el('h4', { className: 'handoff-field-label', textContent: 'Decisions' }),
-          el('ul', { className: 'plain-list' }, ...h.decisions.map((d) => el('li', { textContent: d }))),
-        ),
+        el('div', { className: 'handoff-field' }, el('h4', { className: 'handoff-field-label', textContent: t('Decisions') }), el('ul', { className: 'plain-list' }, ...h.decisions.map((d) => el('li', { textContent: d })))),
       )
     }
     if (Array.isArray(h.files) && h.files.length > 0) {
       details.appendChild(
-        el(
-          'div',
-          { className: 'handoff-field' },
-          el('h4', { className: 'handoff-field-label', textContent: 'Files' }),
-          el('ul', { className: 'plain-list mono' }, ...h.files.map((f) => el('li', { textContent: f }))),
-        ),
+        el('div', { className: 'handoff-field' }, el('h4', { className: 'handoff-field-label', textContent: t('Files') }), el('ul', { className: 'plain-list mono' }, ...h.files.map((f) => el('li', { textContent: f })))),
       )
     }
     if (h.result && h.result.trim()) {
@@ -496,165 +489,157 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
         el(
           'div',
           { className: 'handoff-field' },
-          el('h4', { className: 'handoff-field-label', textContent: h.status === 'declined' ? 'Decline reason' : 'Result' }),
+          el('h4', { className: 'handoff-field-label', textContent: h.status === 'declined' ? t('Decline reason') : t('Result') }),
           el('p', { className: 'handoff-field-text', textContent: h.result }),
         ),
       )
     }
 
-    // Actions
     const actions = el('div', { className: 'handoff-actions' })
 
-    if (h.status === 'open') {
-      const acceptKey = `accept:${h.id}`
-      actions.appendChild(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-primary btn-sm',
-            dataset: { focusKey: acceptKey },
-            disabled: busyCards.has(acceptKey),
-            onClick: () =>
-              runCardAction(h.id, acceptKey, async () => {
-                await api.acceptHandoff(h.id)
-                onAnnounce(`Accepted "${h.title}".`)
-              }),
-          },
-          svgIcon('check', 14),
-          'Accept',
-        ),
-      )
-    }
-
-    if (h.status === 'accepted') {
-      actions.appendChild(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-primary btn-sm',
-            dataset: { focusKey: `complete:${h.id}` },
-            onClick: () =>
-              dialogs.openTextActionDialog({
-                title: 'Complete handoff',
-                subtitle: h.title,
-                label: 'Result summary',
-                placeholder: 'What was finished or changed',
-                submitLabel: 'Mark complete',
-                required: false,
-                multiline: true,
-                onSubmit: async (result) => {
-                  await api.completeHandoff(h.id, result)
-                  onAnnounce(`Completed "${h.title}".`)
-                  await onRefreshState()
-                },
-              }),
-          },
-          svgIcon('check', 14),
-          'Complete',
-        ),
-      )
-    }
-
-    if (h.status === 'accepted' || h.status === 'done') {
-      actions.appendChild(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-handoff btn-sm',
-            dataset: { focusKey: `handon:${h.id}` },
-            onClick: () => openCreateDialog(h),
-          },
-          svgIcon('handoffs', 14),
-          'Hand on',
-        ),
-      )
-    }
-
-    if (h.status === 'open' || h.status === 'accepted') {
-      // The agent it is addressed to, or a choice when it is for anyone. Agents that cannot be started here get no button.
-      const startable = ['claude', 'codex', 'antigravity'].filter((v) => state.vendors?.[v]?.runnable && (h.to === v || h.to === 'any'))
-      for (const vendor of startable) {
-        const key = `start-${vendor}:${h.id}`
+    if (writable) {
+      if (h.status === 'open') {
+        const acceptKey = `accept:${h.id}`
         actions.appendChild(
           el(
             'button',
             {
               type: 'button',
-              className: 'btn btn-secondary btn-sm',
-              dataset: { focusKey: key },
-              disabled: busyCards.has(key) || Boolean(activeJob),
+              className: 'btn btn-primary btn-sm',
+              dataset: { focusKey: acceptKey },
+              disabled: busyCards.has(acceptKey),
               onClick: () =>
-                runCardAction(h.id, key, async () => {
-                  await api.startJob({ vendor, cwd: h.cwd, handoffId: h.id })
-                  onAnnounce(`Started ${vendorShort(vendor)} on "${h.title}".`)
+                runCardAction(h.id, acceptKey, async () => {
+                  await api.acceptHandoff(h.id)
+                  onAnnounce(t('Accepted "{title}".', { title: h.title }))
                 }),
             },
-            svgIcon('play', 13),
-            activeJob ? 'Job running' : `Start ${vendorShort(vendor)}`,
+            svgIcon('check', 14),
+            t('Accept'),
           ),
         )
-        if (activeJob) break
       }
 
-      actions.appendChild(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-quiet btn-sm',
-            dataset: { focusKey: `add-rule:${h.id}` },
-            onClick: () =>
-              dialogs.openTextActionDialog({
-                title: 'Add rule',
-                subtitle: h.title,
-                description: 'This rule stays word for word on this handoff and every follow-up card until a human releases it.',
-                label: 'Rule text',
-                placeholder: 'For example: Never touch the billing table',
-                submitLabel: 'Add rule',
-                required: true,
-                multiline: true,
-                onSubmit: async (text) => {
-                  await api.addHandoffRule(h.id, text)
-                  onAnnounce('Rule added.')
-                  await onRefreshState()
-                },
-              }),
-          },
-          svgIcon('plus', 14),
-          'Add rule',
-        ),
-      )
+      if (h.status === 'accepted') {
+        actions.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              dataset: { focusKey: `complete:${h.id}` },
+              onClick: () =>
+                dialogs.openTextActionDialog({
+                  title: t('Complete handoff'),
+                  subtitle: h.title,
+                  label: t('Result summary'),
+                  placeholder: t('What was finished or changed'),
+                  submitLabel: t('Mark complete'),
+                  required: false,
+                  multiline: true,
+                  onSubmit: async (result) => {
+                    await api.completeHandoff(h.id, result)
+                    onAnnounce(t('Completed "{title}".', { title: h.title }))
+                    await onRefreshState()
+                  },
+                }),
+            },
+            svgIcon('check', 14),
+            t('Complete'),
+          ),
+        )
+      }
 
-      actions.appendChild(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-quiet btn-sm',
-            dataset: { focusKey: `decline:${h.id}` },
-            onClick: () =>
-              dialogs.openTextActionDialog({
-                title: 'Decline handoff',
-                subtitle: h.title,
-                label: 'Reason',
-                placeholder: 'Why this handoff is being declined',
-                submitLabel: 'Decline',
-                required: false,
-                multiline: true,
-                danger: true,
-                onSubmit: async (reason) => {
-                  await api.declineHandoff(h.id, reason)
-                  onAnnounce(`Declined "${h.title}".`)
-                  await onRefreshState()
-                },
-              }),
-          },
-          'Decline',
-        ),
-      )
+      if (h.status === 'accepted' || h.status === 'done') {
+        actions.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-handoff btn-sm',
+              dataset: { focusKey: `handon:${h.id}` },
+              onClick: () => openCreateDialog(h),
+            },
+            svgIcon('handoffs', 14),
+            t('Hand on'),
+          ),
+        )
+      }
+
+      if (h.status === 'open' || h.status === 'accepted') {
+        if (onNewTaskForHandoff) {
+          actions.appendChild(
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-secondary btn-sm',
+                dataset: { focusKey: `new-task:${h.id}` },
+                onClick: () => onNewTaskForHandoff(h),
+              },
+              svgIcon('play', 13),
+              t('New task'),
+            ),
+          )
+        }
+
+        actions.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-quiet btn-sm',
+              dataset: { focusKey: `add-rule:${h.id}` },
+              onClick: () =>
+                dialogs.openTextActionDialog({
+                  title: t('Add rule'),
+                  subtitle: h.title,
+                  description: t('This rule stays word for word on this handoff and every follow-up card until a human releases it.'),
+                  label: t('Rule text'),
+                  placeholder: t('For example: Never touch the billing table'),
+                  submitLabel: t('Add rule'),
+                  required: true,
+                  multiline: true,
+                  onSubmit: async (text) => {
+                    await api.addHandoffRule(h.id, text)
+                    onAnnounce(t('Rule added.'))
+                    await onRefreshState()
+                  },
+                }),
+            },
+            svgIcon('plus', 14),
+            t('Add rule'),
+          ),
+        )
+
+        actions.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-quiet btn-sm',
+              dataset: { focusKey: `decline:${h.id}` },
+              onClick: () =>
+                dialogs.openTextActionDialog({
+                  title: t('Decline handoff'),
+                  subtitle: h.title,
+                  label: t('Reason'),
+                  placeholder: t('Why this handoff is being declined'),
+                  submitLabel: t('Decline'),
+                  required: false,
+                  multiline: true,
+                  danger: true,
+                  onSubmit: async (reason) => {
+                    await api.declineHandoff(h.id, reason)
+                    onAnnounce(t('Declined "{title}".', { title: h.title }))
+                    await onRefreshState()
+                  },
+                }),
+            },
+            t('Decline'),
+          ),
+        )
+      }
     }
 
     const briefKey = `brief:${h.id}`
@@ -675,14 +660,14 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
                 const text = data && typeof data.text === 'string' ? data.text : ''
                 const ok = await copyText(text)
                 if (ok) {
-                  onAnnounce('Brief copied to clipboard.')
+                  onAnnounce(t('Brief copied to clipboard.'))
                 } else {
                   dialogs.openBriefDialog({
                     title: h.title,
                     text,
                     onCopy: async () => {
                       const retryOk = await copyText(text)
-                      if (retryOk) onAnnounce('Brief copied to clipboard.')
+                      if (retryOk) onAnnounce(t('Brief copied to clipboard.'))
                       return retryOk
                     },
                   })
@@ -692,7 +677,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
             ),
         },
         svgIcon('copy', 14),
-        'Copy brief',
+        t('Copy brief'),
       ),
     )
 
@@ -708,13 +693,15 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
       el('h3', { className: 'handoff-title', textContent: h.title }),
       rulesBlock,
       details.childNodes.length > 0 ? details : null,
-      errorMsg ? el('div', { className: 'form-error', role: 'alert', textContent: errorMsg }) : null,
+      errorMsg ? el('div', { className: 'form-error', role: 'alert', textContent: tError(errorMsg) }) : null,
       actions,
     )
   }
 
   function render() {
     if (!state) return
+    const writable = canWrite(state)
+    newBtn.hidden = !writable
     updateProjectOptions()
 
     withPreservedState([body], root, () => {
@@ -727,39 +714,40 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
           el(
             'div',
             { className: 'empty-card' },
-            el('h2', { className: 'empty-title', textContent: 'No handoffs yet' }),
+            el('h2', { className: 'empty-title', textContent: t('No handoffs yet') }),
             el('p', {
               className: 'empty-text',
-              textContent:
-                'Create a handoff to pass context, files, and locked rules from one agent to another. Rules stay word for word until a human releases them.',
+              textContent: t('Create a handoff to pass context, files, and locked rules from one agent to another. Rules stay word for word until a human releases them.'),
             }),
-            el(
-              'div',
-              { className: 'inline-actions' },
-              el(
-                'button',
-                {
-                  type: 'button',
-                  className: 'btn btn-handoff',
-                  onClick: () => openCreateDialog(),
-                },
-                svgIcon('plus', 15),
-                'Create first handoff',
-              ),
-            ),
+            writable
+              ? el(
+                  'div',
+                  { className: 'inline-actions' },
+                  el(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'btn btn-handoff',
+                      onClick: () => openCreateDialog(),
+                    },
+                    svgIcon('plus', 15),
+                    t('Create first handoff'),
+                  ),
+                )
+              : null,
             el(
               'div',
               { className: 'empty-commands' },
               el(
                 'div',
                 { className: 'empty-command-row' },
-                el('span', { className: 'empty-command-label', textContent: 'Explore sample chains' }),
+                el('span', { className: 'empty-command-label', textContent: t('Explore sample chains') }),
                 el('code', { className: 'inline-cmd mono', textContent: 'npx handoffice --demo' }),
               ),
               el(
                 'div',
                 { className: 'empty-command-row' },
-                el('span', { className: 'empty-command-label', textContent: 'Connect agents via MCP' }),
+                el('span', { className: 'empty-command-label', textContent: t('Connect agents via MCP') }),
                 el('code', { className: 'inline-cmd mono', textContent: 'handoffice connect' }),
               ),
             ),
@@ -782,8 +770,8 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
           el(
             'div',
             { className: 'empty-card' },
-            el('h2', { className: 'empty-title', textContent: 'No matching handoffs' }),
-            el('p', { className: 'empty-text', textContent: 'Try clearing the status or project filter.' }),
+            el('h2', { className: 'empty-title', textContent: t('No matching handoffs') }),
+            el('p', { className: 'empty-text', textContent: t('Try clearing the status or project filter.') }),
             el(
               'div',
               { className: 'inline-actions' },
@@ -801,7 +789,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
                     render()
                   },
                 },
-                'Clear filters',
+                t('Clear filters'),
               ),
             ),
           ),
@@ -812,7 +800,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
       for (const chain of filteredChains) {
         const chainEl = el('section', {
           className: 'handoff-chain',
-          'aria-label': `Handoff chain: ${chain[0].title}`,
+          'aria-label': t('Handoff chain: {title}', { title: chain[0].title }),
         })
         chain.forEach((h, idx) => {
           if (idx > 0) {
@@ -830,6 +818,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     return JSON.stringify([
       statusFilter,
       projectFilter,
+      nextState?.me?.role,
       nextState.handoffs || [],
       (nextState.jobs || []).map((j) => [
         j.id,
@@ -856,7 +845,7 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
       lastRenderKey = ''
       render()
     }
-    const target = root.querySelector(`[data-handoff-id="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id}"]`)
+    const target = root.querySelector(`[data-handoff-id="${cssEscape(id)}"]`)
     if (target instanceof HTMLElement) {
       target.scrollIntoView({ behavior: 'smooth', block: 'center' })
       target.classList.add('is-highlighted')
@@ -876,5 +865,16 @@ export function createHandoffsView({ root, api, dialogs, onAnnounce, onRefreshSt
     },
     focusHandoff,
     openCreateDialog,
+    resetLocale() {
+      headerTitle.textContent = t('Handoffs')
+      headerSub.textContent = t('Work moves between desks. Rules travel word for word.')
+      statusSelect.setAttribute('aria-label', t('Filter by status'))
+      projectSelect.setAttribute('aria-label', t('Filter by project'))
+      jobsSection.setAttribute('aria-label', t('Agent jobs'))
+      newBtn.replaceChildren(svgIcon('plus', 15), t('New handoff'))
+      updateStatusOptions()
+      lastRenderKey = ''
+      render()
+    },
   }
 }

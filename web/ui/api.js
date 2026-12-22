@@ -1,4 +1,16 @@
-async function apiRequest(method, path, body, { signal } = {}) {
+let apiBase = ''
+
+export function setBase(prefix = '') {
+  const raw = String(prefix || '').trim()
+  apiBase = raw.endsWith('/') ? raw.slice(0, -1) : raw
+}
+
+export function getBase() {
+  return apiBase
+}
+
+async function apiRequest(method, path, body, { signal, local = false } = {}) {
+  const url = `${local ? '' : apiBase}${path}`
   const headers = { Accept: 'application/json' }
   const init = {
     method,
@@ -12,7 +24,7 @@ async function apiRequest(method, path, body, { signal } = {}) {
     init.body = JSON.stringify(body ?? {})
   }
 
-  const response = await fetch(path, init)
+  const response = await fetch(url, init)
   let payload = null
   const text = await response.text()
   if (text) {
@@ -34,10 +46,16 @@ async function apiRequest(method, path, body, { signal } = {}) {
   return payload
 }
 
+// State
 export function getState({ signal } = {}) {
   return apiRequest('GET', '/api/state', undefined, { signal })
 }
 
+export function getLocalState({ signal } = {}) {
+  return apiRequest('GET', '/api/state', undefined, { signal, local: true })
+}
+
+// Handoffs
 export function createHandoff(input) {
   const payload = {
     title: input.title,
@@ -77,6 +95,7 @@ export function getHandoffBrief(id) {
   return apiRequest('GET', `/api/handoffs/${encodeURIComponent(id)}/brief`)
 }
 
+// Memory
 export function listMemory({ q = '', project = '', signal } = {}) {
   const params = new URLSearchParams()
   params.set('q', q)
@@ -106,6 +125,63 @@ export function deleteMemory(id) {
   return apiRequest('DELETE', `/api/memory/${encodeURIComponent(id)}`, {})
 }
 
+// Tasks
+export function getTask(id, { signal } = {}) {
+  return apiRequest('GET', `/api/tasks/${encodeURIComponent(id)}`, undefined, { signal })
+}
+
+export function createTask(input) {
+  return apiRequest('POST', '/api/tasks', input)
+}
+
+export function updateTask(id, patch) {
+  return apiRequest('PUT', `/api/tasks/${encodeURIComponent(id)}`, patch)
+}
+
+export function deleteTask(id) {
+  return apiRequest('DELETE', `/api/tasks/${encodeURIComponent(id)}`, {})
+}
+
+export function queueTask(id) {
+  return apiRequest('POST', `/api/tasks/${encodeURIComponent(id)}/queue`, {})
+}
+
+export function cancelTask(id) {
+  return apiRequest('POST', `/api/tasks/${encodeURIComponent(id)}/cancel`, {})
+}
+
+export function retryTask(id) {
+  return apiRequest('POST', `/api/tasks/${encodeURIComponent(id)}/retry`, {})
+}
+
+export function sayTask(id, { text, now = false }) {
+  return apiRequest('POST', `/api/tasks/${encodeURIComponent(id)}/say`, { text, now: Boolean(now) })
+}
+
+export function getTaskDiff(id, { signal } = {}) {
+  return apiRequest('GET', `/api/tasks/${encodeURIComponent(id)}/diff`, undefined, { signal })
+}
+
+export function approveTask(id, { force = false } = {}) {
+  const payload = force ? { force: true } : {}
+  return apiRequest('POST', `/api/tasks/${encodeURIComponent(id)}/approve`, payload)
+}
+
+export function undoTask(id) {
+  return apiRequest('POST', `/api/tasks/${encodeURIComponent(id)}/undo`, {})
+}
+
+export function rejectTask(id, { reason = '', again = false } = {}) {
+  return apiRequest('POST', `/api/tasks/${encodeURIComponent(id)}/reject`, { reason, again: Boolean(again) })
+}
+
+// Changes & Jobs
+export function getChanges(cwd, { signal } = {}) {
+  const params = new URLSearchParams()
+  params.set('cwd', cwd)
+  return apiRequest('GET', `/api/changes?${params.toString()}`, undefined, { signal })
+}
+
 export function startJob(input) {
   const payload = {
     vendor: input.vendor,
@@ -120,8 +196,91 @@ export function stopJob(id) {
   return apiRequest('POST', `/api/jobs/${encodeURIComponent(id)}/stop`, {})
 }
 
+export function getJobLog(id, { signal } = {}) {
+  return apiRequest('GET', `/api/jobs/${encodeURIComponent(id)}/log`, undefined, { signal })
+}
+
+// Questions
+export function answerQuestion(id, { text }) {
+  return apiRequest('POST', `/api/questions/${encodeURIComponent(id)}/answer`, { text })
+}
+
+// Schedules
+export function createSchedule(input) {
+  return apiRequest('POST', '/api/schedules', input)
+}
+
+export function updateSchedule(id, patch) {
+  return apiRequest('PUT', `/api/schedules/${encodeURIComponent(id)}`, patch)
+}
+
+export function deleteSchedule(id) {
+  return apiRequest('DELETE', `/api/schedules/${encodeURIComponent(id)}`, {})
+}
+
+export function runSchedule(id) {
+  return apiRequest('POST', `/api/schedules/${encodeURIComponent(id)}/run`, {})
+}
+
+// Usage
+export function getUsage({ from, to, signal } = {}) {
+  const params = new URLSearchParams()
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  return apiRequest('GET', `/api/usage?${params.toString()}`, undefined, { signal })
+}
+
+// Local-only endpoints (never prefixed by remote computer base)
 export function getPairInfo() {
-  return apiRequest('GET', '/api/pair')
+  return apiRequest('GET', '/api/pair', undefined, { local: true })
+}
+
+export function getSettings({ signal } = {}) {
+  return apiRequest('GET', '/api/settings', undefined, { signal, local: true })
+}
+
+export function updateSettings(patch) {
+  return apiRequest('PUT', '/api/settings', patch, { local: true })
+}
+
+export function listPeople({ signal } = {}) {
+  return apiRequest('GET', '/api/people', undefined, { signal, local: true })
+}
+
+export function invitePerson({ name, role }) {
+  return apiRequest('POST', '/api/people', { name, role }, { local: true })
+}
+
+export function updatePersonRole(id, { role }) {
+  return apiRequest('PUT', `/api/people/${encodeURIComponent(id)}`, { role }, { local: true })
+}
+
+export function createPersonLink(id) {
+  return apiRequest('POST', `/api/people/${encodeURIComponent(id)}/link`, {}, { local: true })
+}
+
+export function removePerson(id) {
+  return apiRequest('DELETE', `/api/people/${encodeURIComponent(id)}`, {}, { local: true })
+}
+
+export function addComputer({ link, name }) {
+  return apiRequest('POST', '/api/computers', { link, name }, { local: true })
+}
+
+export function removeComputer(id) {
+  return apiRequest('DELETE', `/api/computers/${encodeURIComponent(id)}`, {}, { local: true })
+}
+
+export function listPlugins({ signal } = {}) {
+  return apiRequest('GET', '/api/plugins', undefined, { signal, local: true })
+}
+
+export function enablePlugin(name) {
+  return apiRequest('POST', `/api/plugins/${encodeURIComponent(name)}/enable`, {}, { local: true })
+}
+
+export function disablePlugin(name) {
+  return apiRequest('POST', `/api/plugins/${encodeURIComponent(name)}/disable`, {}, { local: true })
 }
 
 export function connectStream({ onState, onStatus }) {

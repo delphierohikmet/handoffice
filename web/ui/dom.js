@@ -1,3 +1,7 @@
+import { t, formatRelative, formatClock, formatDate, formatDateTime, formatDuration } from './i18n.js'
+
+export { formatRelative, formatClock, formatDate, formatDateTime, formatDuration }
+
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 const ICON_PATHS = {
@@ -9,6 +13,12 @@ const ICON_PATHS = {
     ['line', { x1: '3', y1: '10', x2: '21', y2: '10' }],
     ['line', { x1: '10', y1: '10', x2: '10', y2: '20' }],
   ],
+  tasks: [
+    ['rect', { x: '3', y: '4', width: '18', height: '16', rx: '1.5' }],
+    ['polyline', { points: '7 10 9 12 12 8.5' }],
+    ['line', { x1: '14.5', y1: '10', x2: '18', y2: '10' }],
+    ['line', { x1: '7', y1: '15.5', x2: '18', y2: '15.5' }],
+  ],
   handoffs: [
     ['path', { d: 'M3 7a1.5 1.5 0 0 1 1.5-1.5H10l2 2h7.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5V7Z' }],
     ['path', { d: 'M9 13.5h6' }],
@@ -18,6 +28,37 @@ const ICON_PATHS = {
     ['path', { d: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Z' }],
     ['line', { x1: '9', y1: '9', x2: '15', y2: '9' }],
     ['line', { x1: '9', y1: '13', x2: '15', y2: '13' }],
+  ],
+  usage: [
+    ['line', { x1: '5', y1: '20', x2: '19', y2: '20' }],
+    ['rect', { x: '6', y: '12', width: '3', height: '8', rx: '0.5' }],
+    ['rect', { x: '10.5', y: '7', width: '3', height: '13', rx: '0.5' }],
+    ['rect', { x: '15', y: '10', width: '3', height: '10', rx: '0.5' }],
+  ],
+  settings: [
+    ['line', { x1: '4', y1: '7', x2: '20', y2: '7' }],
+    ['circle', { cx: '9', cy: '7', r: '2' }],
+    ['line', { x1: '4', y1: '12', x2: '20', y2: '12' }],
+    ['circle', { cx: '15', cy: '12', r: '2' }],
+    ['line', { x1: '4', y1: '17', x2: '20', y2: '17' }],
+    ['circle', { cx: '11', cy: '17', r: '2' }],
+  ],
+  bell: [
+    ['path', { d: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9Z' }],
+    ['path', { d: 'M10 19a2 2 0 0 0 4 0' }],
+  ],
+  menu: [
+    ['line', { x1: '4', y1: '7', x2: '20', y2: '7' }],
+    ['line', { x1: '4', y1: '12', x2: '20', y2: '12' }],
+    ['line', { x1: '4', y1: '17', x2: '20', y2: '17' }],
+  ],
+  computer: [
+    ['rect', { x: '3', y: '4', width: '18', height: '12', rx: '1.5' }],
+    ['line', { x1: '2', y1: '19', x2: '22', y2: '19' }],
+  ],
+  clock: [
+    ['circle', { cx: '12', cy: '12', r: '8.5' }],
+    ['polyline', { points: '12 7.5 12 12 15.5 13.5' }],
   ],
   replay: [['polygon', { points: '6 4 20 12 6 20 6 4' }]],
   phone: [
@@ -72,17 +113,53 @@ const ICON_PATHS = {
     ['path', { d: 'M6.5 6 7.5 20h9l1-14' }],
   ],
   'chevron-left': [['polyline', { points: '15 6 9 12 15 18' }]],
+  'chevron-right': [['polyline', { points: '9 6 15 12 9 18' }]],
+  'chevron-down': [['polyline', { points: '6 9 12 15 18 9' }]],
   refresh: [
     ['path', { d: 'M20 12a8 8 0 1 1-2.34-5.66' }],
     ['polyline', { points: '20 4 20 8.5 15.5 8.5' }],
   ],
+  undo: [
+    ['polyline', { points: '8 7 3 12 8 17' }],
+    ['path', { d: 'M3 12h11a6 6 0 0 1 0 12' }],
+  ],
+  diff: [
+    ['line', { x1: '12', y1: '5', x2: '12', y2: '13' }],
+    ['line', { x1: '8', y1: '9', x2: '16', y2: '9' }],
+    ['line', { x1: '8', y1: '17', x2: '16', y2: '17' }],
+  ],
+  send: [
+    ['line', { x1: '21', y1: '3', x2: '10', y2: '14' }],
+    ['polygon', { points: '21 3 14 21 10 14 3 10 21 3' }],
+  ],
+  plugin: [
+    ['path', { d: 'M12 3v5' }],
+    ['path', { d: 'M8 8h8v4a4 4 0 0 1-8 0V8Z' }],
+    ['line', { x1: '12', y1: '16', x2: '12', y2: '21' }],
+  ],
+  users: [
+    ['circle', { cx: '9', cy: '8', r: '3' }],
+    ['path', { d: 'M3.5 19a5.5 5.5 0 0 1 11 0' }],
+    ['circle', { cx: '17', cy: '9.5', r: '2.5' }],
+    ['path', { d: 'M16 14.5a4.5 4.5 0 0 1 4.5 4.5' }],
+  ],
+  shield: [['path', { d: 'M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z' }]],
   link: [
     ['path', { d: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.5 1.5' }],
     ['path', { d: 'M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.5-1.5' }],
   ],
+  external: [
+    ['path', { d: 'M14 4h6v6' }],
+    ['line', { x1: '20', y1: '4', x2: '11', y2: '13' }],
+    ['path', { d: 'M19 13v5.5a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5H11' }],
+  ],
 }
 
 const BOOLEAN_PROPS = new Set(['disabled', 'hidden', 'checked', 'selected', 'required', 'readOnly', 'autofocus', 'open', 'noValidate'])
+
+export const ALL_VENDORS = ['claude', 'codex', 'antigravity', 'gemini', 'opencode', 'cursor', 'copilot', 'aider']
+
+const KNOWN_VENDOR_CLASSES = new Set([...ALL_VENDORS, 'human'])
 
 export const VENDOR_LABELS = {
   claude: 'Claude Code',
@@ -90,8 +167,9 @@ export const VENDOR_LABELS = {
   antigravity: 'Antigravity',
   gemini: 'Gemini CLI',
   opencode: 'OpenCode',
-  human: 'You',
-  any: 'Any agent',
+  cursor: 'Cursor',
+  copilot: 'Copilot CLI',
+  aider: 'Aider',
 }
 
 export const VENDOR_SHORT = {
@@ -100,54 +178,144 @@ export const VENDOR_SHORT = {
   antigravity: 'Antigravity',
   gemini: 'Gemini',
   opencode: 'OpenCode',
-  human: 'You',
-  any: 'Any',
+  cursor: 'Cursor',
+  copilot: 'Copilot',
+  aider: 'Aider',
 }
 
-export const STATUS_LABELS = {
-  working: 'Working',
-  waiting: 'Needs you',
-  quiet: 'Quiet',
-  done: 'Finished',
-  stalled: 'Stalled',
-  error: 'Error',
+export function vendorLabel(vendor, state) {
+  if (vendor === 'human') return t('You')
+  if (vendor === 'any') return t('Any agent')
+  if (!vendor) return t('Unknown')
+  if (VENDOR_LABELS[vendor]) return VENDOR_LABELS[vendor]
+  const custom = state?.vendors?.[vendor]?.label
+  if (typeof custom === 'string' && custom.trim()) return custom.trim()
+  return String(vendor)
 }
 
-export const HANDOFF_STATUS_LABELS = {
-  open: 'Open',
-  accepted: 'Accepted',
-  done: 'Done',
-  declined: 'Declined',
-}
-
-export const JOB_STATUS_LABELS = {
-  running: 'Running',
-  done: 'Done',
-  error: 'Error',
-  stopped: 'Stopped',
-  lost: 'Lost',
-}
-
-export function vendorLabel(vendor) {
-  return VENDOR_LABELS[vendor] || (vendor ? String(vendor) : 'Unknown')
-}
-
-export function vendorShort(vendor) {
-  return VENDOR_SHORT[vendor] || (vendor ? String(vendor) : 'Unknown')
+export function vendorShort(vendor, state) {
+  if (vendor === 'human') return t('You')
+  if (vendor === 'any') return t('Any')
+  if (!vendor) return t('Unknown')
+  if (VENDOR_SHORT[vendor]) return VENDOR_SHORT[vendor]
+  const custom = state?.vendors?.[vendor]?.label
+  if (typeof custom === 'string' && custom.trim()) return custom.trim()
+  return String(vendor)
 }
 
 export function vendorColorClass(vendor) {
-  if (
-    vendor === 'claude' ||
-    vendor === 'codex' ||
-    vendor === 'antigravity' ||
-    vendor === 'gemini' ||
-    vendor === 'opencode' ||
-    vendor === 'human'
-  ) {
-    return `vendor-${vendor}`
+  return KNOWN_VENDOR_CLASSES.has(vendor) ? `vendor-${vendor}` : 'vendor-any'
+}
+
+export function listAllVendors(state) {
+  const seen = new Set(ALL_VENDORS)
+  const list = [...ALL_VENDORS]
+  if (state?.vendors && typeof state.vendors === 'object') {
+    for (const v of Object.keys(state.vendors)) {
+      if (!seen.has(v)) {
+        seen.add(v)
+        list.push(v)
+      }
+    }
   }
-  return 'vendor-any'
+  return list
+}
+
+export function agentStatusLabel(status) {
+  switch (status) {
+    case 'working':
+      return t('Working')
+    case 'waiting':
+      return t('Needs you')
+    case 'quiet':
+      return t('Quiet')
+    case 'done':
+      return t('Finished')
+    case 'stalled':
+      return t('Stalled')
+    case 'error':
+      return t('Error')
+    default:
+      return String(status || '')
+  }
+}
+
+export function handoffStatusLabel(status) {
+  switch (status) {
+    case 'open':
+      return t('Open')
+    case 'accepted':
+      return t('Accepted')
+    case 'done':
+      return t('Done')
+    case 'declined':
+      return t('Declined')
+    default:
+      return String(status || '')
+  }
+}
+
+export function jobStatusLabel(status) {
+  switch (status) {
+    case 'running':
+      return t('Running')
+    case 'done':
+      return t('Done')
+    case 'error':
+      return t('Error')
+    case 'stopped':
+      return t('Stopped')
+    case 'lost':
+      return t('Lost')
+    default:
+      return String(status || '')
+  }
+}
+
+export function taskStatusLabel(status) {
+  switch (status) {
+    case 'backlog':
+      return t('Backlog')
+    case 'queued':
+      return t('Queued')
+    case 'running':
+      return t('Running')
+    case 'checking':
+      return t('Checking')
+    case 'asking':
+      return t('Asking')
+    case 'limited':
+      return t('Limited')
+    case 'review':
+      return t('In review')
+    case 'done':
+      return t('Done')
+    case 'failed':
+      return t('Failed')
+    case 'cancelled':
+      return t('Cancelled')
+    default:
+      return String(status || '')
+  }
+}
+
+export function getRole(state) {
+  const role = state?.me?.role
+  if (role === 'owner' || role === 'member' || role === 'viewer') return role
+  return 'owner'
+}
+
+export function isOwner(state) {
+  return getRole(state) === 'owner'
+}
+
+export function canWrite(state) {
+  const role = getRole(state)
+  return role === 'owner' || role === 'member'
+}
+
+export function isLocalOwner(state) {
+  return isOwner(state) && state?.me?.local !== false
 }
 
 export function clear(node) {
@@ -230,69 +398,36 @@ export function svgIcon(name, size = 16) {
   return svg
 }
 
-export function formatRelative(ms, now = Date.now()) {
-  if (!Number.isFinite(ms)) return ''
-  const diffSec = Math.round((now - ms) / 1000)
-  if (diffSec < 10) return 'just now'
-  if (diffSec < 60) return `${diffSec}s ago`
-  const diffMin = Math.floor(diffSec / 60)
-  if (diffMin < 60) return `${diffMin}m ago`
-  const diffHr = Math.floor(diffMin / 60)
-  if (diffHr < 24) return `${diffHr}h ago`
-  const diffDays = Math.floor(diffHr / 24)
-  if (diffDays === 1) return '1d ago'
-  return `${diffDays}d ago`
-}
-
-export function formatClock(ms) {
-  if (!Number.isFinite(ms)) return ''
-  const d = new Date(ms)
-  const hh = String(d.getHours()).padStart(2, '0')
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  return `${hh}:${mm}`
-}
-
-export function formatDateTime(ms) {
-  if (!Number.isFinite(ms)) return ''
-  const d = new Date(ms)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day} ${formatClock(ms)}`
-}
-
-export function formatDuration(ms) {
-  if (!Number.isFinite(ms) || ms < 0) return ''
-  const totalSec = Math.floor(ms / 1000)
-  if (totalSec < 60) return `${totalSec}s`
-  const totalMin = Math.floor(totalSec / 60)
-  const sec = totalSec % 60
-  if (totalMin < 60) return `${totalMin}m ${String(sec).padStart(2, '0')}s`
-  const hr = Math.floor(totalMin / 60)
-  const min = totalMin % 60
-  return `${hr}h ${String(min).padStart(2, '0')}m`
-}
-
-export function todayLocalISO() {
-  const d = new Date()
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
+export function todayLocalISO(date = new Date()) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${day}`
+}
+
+export function daysAgoLocalISO(days) {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  return todayLocalISO(d)
+}
+
+export function cssEscape(value) {
+  const raw = String(value ?? '')
+  return typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(raw) : raw.replace(/["\\]/g, '\\$&')
 }
 
 /**
  * Preserves scroll offsets and focused element (via data-focus-key) across
- * full DOM re-renders triggered by live SSE updates.
+ * DOM re-renders triggered by live SSE updates.
  */
 export function withPreservedState(scrollTargets, scopeRoot, renderFn) {
   const savedScroll = scrollTargets
-    .filter((node) => node instanceof Element)
+    .filter((node) => typeof Element !== 'undefined' && node instanceof Element)
     .map((node) => ({ node, top: node.scrollTop, left: node.scrollLeft }))
 
-  const active = document.activeElement
+  const active = typeof document !== 'undefined' ? document.activeElement : null
   let focusKey = null
-  if (active instanceof HTMLElement && scopeRoot && scopeRoot.contains(active) && active.dataset.focusKey) {
+  if (typeof HTMLElement !== 'undefined' && active instanceof HTMLElement && scopeRoot && scopeRoot.contains(active) && active.dataset.focusKey) {
     focusKey = active.dataset.focusKey
   }
 
@@ -306,9 +441,8 @@ export function withPreservedState(scrollTargets, scopeRoot, renderFn) {
   }
 
   if (focusKey && scopeRoot) {
-    const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(focusKey) : focusKey.replace(/["\\]/g, '\\$&')
-    const next = scopeRoot.querySelector(`[data-focus-key="${escaped}"]`)
-    if (next instanceof HTMLElement && !next.hidden) {
+    const next = scopeRoot.querySelector(`[data-focus-key="${cssEscape(focusKey)}"]`)
+    if (typeof HTMLElement !== 'undefined' && next instanceof HTMLElement && !next.hidden) {
       next.focus({ preventScroll: true })
     }
   }
@@ -316,7 +450,7 @@ export function withPreservedState(scrollTargets, scopeRoot, renderFn) {
 
 export async function copyText(text) {
   const value = String(text ?? '')
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+  if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
     try {
       await navigator.clipboard.writeText(value)
       return true
@@ -324,6 +458,7 @@ export async function copyText(text) {
       // Fall through to execCommand fallback for non-secure local LAN contexts.
     }
   }
+  if (typeof document === 'undefined') return false
   const area = document.createElement('textarea')
   area.value = value
   area.setAttribute('readonly', '')

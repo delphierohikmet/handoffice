@@ -1,4 +1,5 @@
-import { el, clear, svgIcon, formatRelative, formatDateTime, withPreservedState } from './dom.js'
+import { t, tError, formatRelative, formatDateTime } from './i18n.js'
+import { el, clear, svgIcon, canWrite, withPreservedState } from './dom.js'
 import { renderMarkdown } from './markdown.js'
 
 function plainExcerpt(body) {
@@ -14,7 +15,7 @@ function plainExcerpt(body) {
 function parseTags(raw) {
   return String(raw || '')
     .split(',')
-    .map((t) => t.trim())
+    .map((tag) => tag.trim())
     .filter(Boolean)
 }
 
@@ -36,8 +37,8 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
   const searchInput = el('input', {
     type: 'search',
     className: 'field-input memory-search-input',
-    placeholder: 'Search notes…',
-    'aria-label': 'Search memory notes',
+    placeholder: t('Search notes…'),
+    'aria-label': t('Search memory notes'),
     dataset: { focusKey: 'memory-search' },
   })
 
@@ -45,10 +46,10 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
     'select',
     {
       className: 'field-select memory-project-select',
-      'aria-label': 'Filter notes by project',
+      'aria-label': t('Filter notes by project'),
       dataset: { focusKey: 'memory-project' },
     },
-    el('option', { value: '', textContent: 'All projects' }),
+    el('option', { value: '', textContent: t('All projects') }),
   )
 
   const newBtn = el(
@@ -59,24 +60,25 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       onClick: () => openEditor('create'),
     },
     svgIcon('plus', 14),
-    'New note',
+    t('New note'),
   )
 
   const listErrorBox = el('div', { className: 'form-error', role: 'alert', hidden: true })
   const listStatus = el('div', { className: 'memory-list-status', hidden: true })
   const noteList = el('div', { className: 'memory-list' })
+  const sidebarTitle = el('h1', { className: 'view-title', textContent: t('Memory') })
 
   const sidebar = el(
     'aside',
-    { className: 'memory-sidebar', 'aria-label': 'Memory notes' },
-    el('div', { className: 'memory-sidebar-head' }, el('h1', { className: 'view-title', textContent: 'Memory' }), newBtn),
+    { className: 'memory-sidebar', 'aria-label': t('Memory notes') },
+    el('div', { className: 'memory-sidebar-head' }, sidebarTitle, newBtn),
     el('div', { className: 'memory-filters' }, el('div', { className: 'search-wrap' }, svgIcon('search', 15), searchInput), projectSelect),
     listErrorBox,
     listStatus,
     noteList,
   )
 
-  const detail = el('section', { className: 'memory-detail', 'aria-label': 'Note reader' })
+  const detail = el('section', { className: 'memory-detail', 'aria-label': t('Note reader') })
   const projectDatalist = el('datalist', { id: 'memory-project-suggestions' })
 
   root.replaceChildren(sidebar, detail, projectDatalist)
@@ -102,7 +104,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
     const current = projectSelect.value
 
     clear(projectSelect)
-    projectSelect.appendChild(el('option', { value: '', textContent: 'All projects', selected: !current }))
+    projectSelect.appendChild(el('option', { value: '', textContent: t('All projects'), selected: !current }))
     for (const p of sorted) {
       projectSelect.appendChild(el('option', { value: p, textContent: p, selected: p === current }))
     }
@@ -114,8 +116,9 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
   }
 
   function renderList() {
+    newBtn.hidden = !canWrite(state)
     if (listError) {
-      listErrorBox.textContent = listError
+      listErrorBox.textContent = tError(listError)
       listErrorBox.hidden = false
     } else {
       listErrorBox.textContent = ''
@@ -123,7 +126,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
     }
 
     if (loading) {
-      listStatus.textContent = 'Searching…'
+      listStatus.textContent = t('Searching…')
       listStatus.hidden = false
     } else {
       listStatus.textContent = ''
@@ -133,9 +136,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
     withPreservedState([noteList], noteList, () => {
       clear(noteList)
 
-      if (!loadedOnce && loading) {
-        return
-      }
+      if (!loadedOnce && loading) return
 
       if (notes.length === 0) {
         const hasQuery = Boolean(searchInput.value.trim() || projectSelect.value)
@@ -144,7 +145,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
             'div',
             { className: 'memory-empty-list' },
             el('p', {
-              textContent: hasQuery ? 'No notes match your search.' : 'No shared memory notes yet.',
+              textContent: hasQuery ? t('No notes match your search.') : t('No shared memory notes yet.'),
             }),
             hasQuery
               ? el(
@@ -158,11 +159,11 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
                       fetchNotes()
                     },
                   },
-                  'Clear search',
+                  t('Clear search'),
                 )
               : el('p', {
                   className: 'rail-empty-hint',
-                  textContent: 'Create a note here or connect agents with handoffice connect.',
+                  textContent: t('Create a note here or connect agents with handoffice connect.'),
                 }),
           ),
         )
@@ -193,7 +194,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
             el(
               'div',
               { className: 'note-row-top' },
-              el('span', { className: 'note-row-title', textContent: note.title || 'Untitled note' }),
+              el('span', { className: 'note-row-title', textContent: note.title || t('Untitled note') }),
               el('span', {
                 className: 'note-row-time tabular',
                 textContent: formatRelative(note.updatedAt || note.createdAt, state?.now || Date.now()),
@@ -210,34 +211,37 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
   function renderReader(note) {
     clear(detail)
     syncMobileDetailClass()
+    const writable = canWrite(state)
 
     if (!note) {
       detail.appendChild(
         el(
           'div',
           { className: 'memory-empty-reader' },
-          el('h2', { className: 'empty-title', textContent: notes.length > 0 ? 'Select a note' : 'Shared memory cabinet' }),
+          el('h2', { className: 'empty-title', textContent: notes.length > 0 ? t('Select a note') : t('Shared memory cabinet') }),
           el('p', {
             className: 'empty-text',
             textContent:
               notes.length > 0
-                ? 'Choose a note from the list to read or edit it.'
-                : 'Plain Markdown notes shared across every connected agent. Keep architecture decisions, constraints, and reminders in one place.',
+                ? t('Choose a note from the list to read or edit it.')
+                : t('Plain Markdown notes shared across every connected agent. Keep architecture decisions, constraints, and reminders in one place.'),
           }),
-          el(
-            'div',
-            { className: 'inline-actions' },
-            el(
-              'button',
-              {
-                type: 'button',
-                className: 'btn btn-primary',
-                onClick: () => openEditor('create'),
-              },
-              svgIcon('plus', 15),
-              'New note',
-            ),
-          ),
+          writable
+            ? el(
+                'div',
+                { className: 'inline-actions' },
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'btn btn-primary',
+                    onClick: () => openEditor('create'),
+                  },
+                  svgIcon('plus', 15),
+                  t('New note'),
+                ),
+              )
+            : null,
         ),
       )
       return
@@ -254,72 +258,72 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
         },
       },
       svgIcon('chevron-left', 16),
-      'Notes',
+      t('Notes'),
     )
 
-    const editBtn = el(
-      'button',
-      {
-        type: 'button',
-        className: 'btn btn-quiet btn-sm',
-        onClick: () => openEditor('edit', note),
-      },
-      svgIcon('edit', 14),
-      'Edit',
-    )
+    const editBtn = writable
+      ? el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-quiet btn-sm',
+            onClick: () => openEditor('edit', note),
+          },
+          svgIcon('edit', 14),
+          t('Edit'),
+        )
+      : null
 
-    const deleteBtn = el(
-      'button',
-      {
-        type: 'button',
-        className: 'btn btn-danger btn-sm',
-        onClick: () => {
-          dialogs.openConfirmDialog({
-            title: 'Delete note',
-            message: `Delete "${note.title}"? This removes the Markdown file from your memory cabinet.`,
-            confirmLabel: 'Delete',
-            danger: true,
-            onConfirm: async () => {
-              await api.deleteMemory(note.id)
-              notes = notes.filter((n) => n.id !== note.id)
-              if (selectedId === note.id) {
-                selectedId = notes[0] ? notes[0].id : null
-                mobileDetailOpen = false
-              }
-              onAnnounce('Note deleted.')
-              renderList()
-              renderDetail()
+    const deleteBtn = writable
+      ? el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-danger btn-sm',
+            onClick: () => {
+              dialogs.openConfirmDialog({
+                title: t('Delete note'),
+                message: t('Delete "{title}"? This removes the Markdown file from your memory cabinet.', { title: note.title }),
+                confirmLabel: t('Delete'),
+                danger: true,
+                onConfirm: async () => {
+                  await api.deleteMemory(note.id)
+                  notes = notes.filter((n) => n.id !== note.id)
+                  if (selectedId === note.id) {
+                    selectedId = notes[0] ? notes[0].id : null
+                    mobileDetailOpen = false
+                  }
+                  onAnnounce(t('Note deleted.'))
+                  renderList()
+                  renderDetail()
+                },
+              })
             },
-          })
-        },
-      },
-      svgIcon('trash', 14),
-      'Delete',
-    )
+          },
+          svgIcon('trash', 14),
+          t('Delete'),
+        )
+      : null
 
     const metaParts = []
     if (note.project) metaParts.push(note.project)
-    if (note.author) metaParts.push(`by ${note.author}`)
-    if (Number.isFinite(note.updatedAt)) metaParts.push(`Updated ${formatDateTime(note.updatedAt)}`)
+    if (note.author) metaParts.push(t('by {author}', { author: note.author }))
+    if (Number.isFinite(note.updatedAt)) metaParts.push(t('Updated {time}', { time: formatDateTime(note.updatedAt) }))
 
     detail.append(
       el('div', { className: 'memory-detail-bar' }, backBtn, el('div', { className: 'memory-detail-actions' }, editBtn, deleteBtn)),
       el(
         'article',
         { className: 'note-reader' },
-        el('h2', { className: 'note-reader-title', textContent: note.title || 'Untitled note' }),
+        el('h2', { className: 'note-reader-title', textContent: note.title || t('Untitled note') }),
         metaParts.length > 0 ? el('p', { className: 'note-reader-meta tabular', textContent: metaParts.join(' · ') }) : null,
         Array.isArray(note.tags) && note.tags.length > 0
-          ? el(
-              'ul',
-              { className: 'tag-list', 'aria-label': 'Tags' },
-              ...note.tags.map((tag) => el('li', { className: 'tag-item', textContent: tag })),
-            )
+          ? el('ul', { className: 'tag-list', 'aria-label': t('Tags') }, ...note.tags.map((tag) => el('li', { className: 'tag-item', textContent: tag })))
           : null,
         el(
           'div',
           { className: 'md-content note-reader-body' },
-          note.body && note.body.trim() ? renderMarkdown(note.body) : el('p', { className: 'muted', textContent: 'This note is empty.' }),
+          note.body && note.body.trim() ? renderMarkdown(note.body) : el('p', { className: 'muted', textContent: t('This note is empty.') }),
         ),
       ),
     )
@@ -338,7 +342,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       id: 'mem-edit-title',
       type: 'text',
       className: 'field-input',
-      placeholder: 'Note title',
+      placeholder: t('Note title'),
       required: true,
       value: isEdit ? note.title || '' : '',
     })
@@ -347,7 +351,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       id: 'mem-edit-project',
       type: 'text',
       className: 'field-input',
-      placeholder: 'Optional project name',
+      placeholder: t('Optional project name'),
       list: 'memory-project-suggestions',
       value: isEdit ? note.project || '' : projectSelect.value || '',
     })
@@ -356,7 +360,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       id: 'mem-edit-tags',
       type: 'text',
       className: 'field-input',
-      placeholder: 'Comma-separated tags',
+      placeholder: t('Comma-separated tags'),
       value: isEdit && Array.isArray(note.tags) ? note.tags.join(', ') : '',
     })
 
@@ -364,11 +368,11 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       id: 'mem-edit-body',
       className: 'field-textarea mono memory-editor-body',
       rows: 14,
-      placeholder: 'Write in Markdown…',
+      placeholder: t('Write in Markdown…'),
       value: isEdit ? note.body || '' : '',
     })
 
-    const saveBtn = el('button', { type: 'submit', className: 'btn btn-primary' }, isEdit ? 'Save changes' : 'Create note')
+    const saveBtn = el('button', { type: 'submit', className: 'btn btn-primary' }, isEdit ? t('Save changes') : t('Create note'))
     const cancelBtn = el(
       'button',
       {
@@ -382,7 +386,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
           renderDetail()
         },
       },
-      'Cancel',
+      t('Cancel'),
     )
 
     const backBtn = el(
@@ -399,7 +403,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
         },
       },
       svgIcon('chevron-left', 16),
-      'Notes',
+      t('Notes'),
     )
 
     const form = el(
@@ -409,34 +413,19 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       el(
         'div',
         { className: 'memory-editor-fields' },
-        el('h2', { className: 'note-editor-heading', textContent: isEdit ? 'Edit note' : 'New note' }),
+        el('h2', { className: 'note-editor-heading', textContent: isEdit ? t('Edit note') : t('New note') }),
         errorBox,
-        el(
-          'div',
-          { className: 'field' },
-          el('label', { className: 'field-label', htmlFor: 'mem-edit-title', textContent: 'Title' }),
-          titleInput,
-        ),
+        el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'mem-edit-title', textContent: t('Title') }), titleInput),
         el(
           'div',
           { className: 'field-row' },
-          el(
-            'div',
-            { className: 'field' },
-            el('label', { className: 'field-label', htmlFor: 'mem-edit-project', textContent: 'Project' }),
-            projectInput,
-          ),
-          el(
-            'div',
-            { className: 'field' },
-            el('label', { className: 'field-label', htmlFor: 'mem-edit-tags', textContent: 'Tags' }),
-            tagsInput,
-          ),
+          el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'mem-edit-project', textContent: t('Project') }), projectInput),
+          el('div', { className: 'field' }, el('label', { className: 'field-label', htmlFor: 'mem-edit-tags', textContent: t('Tags') }), tagsInput),
         ),
         el(
           'div',
           { className: 'field field-grow' },
-          el('label', { className: 'field-label', htmlFor: 'mem-edit-body', textContent: 'Content (Markdown)' }),
+          el('label', { className: 'field-label', htmlFor: 'mem-edit-body', textContent: t('Content (Markdown)') }),
           bodyInput,
         ),
       ),
@@ -451,7 +440,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
 
       const title = titleInput.value.trim()
       if (!title) {
-        errorBox.textContent = 'Enter a title for this note.'
+        errorBox.textContent = t('Enter a title for this note.')
         errorBox.hidden = false
         titleInput.focus()
         return
@@ -467,13 +456,13 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       saving = true
       saveBtn.disabled = true
       const originalLabel = saveBtn.textContent
-      saveBtn.textContent = 'Saving…'
+      saveBtn.textContent = t('Saving…')
 
       try {
         const saved = isEdit ? await api.updateMemory(note.id, payload) : await api.createMemory(payload)
         selectedId = saved.id
         mode = 'read'
-        onAnnounce(isEdit ? 'Note updated.' : 'Note created.')
+        onAnnounce(isEdit ? t('Note updated.') : t('Note created.'))
         await fetchNotes()
         if (mode === 'read' && !notes.some((n) => n.id === saved.id)) {
           renderReader(saved)
@@ -481,7 +470,7 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
           renderDetail()
         }
       } catch (error) {
-        errorBox.textContent = error?.message || 'Could not save note.'
+        errorBox.textContent = tError(error?.message || 'Could not save note.')
         errorBox.hidden = false
       } finally {
         saving = false
@@ -522,16 +511,11 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       loading = false
       notes = Array.isArray(data?.notes) ? data.notes : []
       if (selectedId && !notes.some((n) => n.id === selectedId)) {
-        // Keep selection only if still present in current result set.
-        if (mode === 'read') {
-          selectedId = null
-        }
+        if (mode === 'read') selectedId = null
       }
       updateProjectOptions()
       renderList()
-      if (mode === 'read') {
-        renderDetail()
-      }
+      if (mode === 'read') renderDetail()
     } catch (error) {
       if (error?.name === 'AbortError' || seq !== requestSeq) return
       loadedOnce = true
@@ -561,17 +545,26 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
 
   return {
     ensureLoaded() {
-      if (!loadedOnce) {
-        fetchNotes()
-      }
+      if (!loadedOnce) fetchNotes()
+    },
+    reload() {
+      notes = []
+      selectedId = null
+      mode = 'read'
+      knownProjects = new Set()
+      loadedOnce = false
+      fetchNotes()
     },
     updateFromState(nextState) {
+      const prevRole = state?.me?.role
       state = nextState
       updateProjectOptions()
       const nextCount = Number.isFinite(nextState?.memoryCount) ? nextState.memoryCount : null
       if (loadedOnce && nextCount !== null && lastMemoryCount !== null && nextCount !== lastMemoryCount) {
-        // Refresh list when another agent writes a note, without touching the editor or search input.
         fetchNotes()
+      } else if (prevRole && prevRole !== nextState?.me?.role) {
+        renderList()
+        renderDetail()
       }
       lastMemoryCount = nextCount
     },
@@ -587,6 +580,18 @@ export function createMemoryView({ root, api, dialogs, onAnnounce }) {
       } else {
         fetchNotes()
       }
+    },
+    resetLocale() {
+      sidebarTitle.textContent = t('Memory')
+      sidebar.setAttribute('aria-label', t('Memory notes'))
+      detail.setAttribute('aria-label', t('Note reader'))
+      searchInput.placeholder = t('Search notes…')
+      searchInput.setAttribute('aria-label', t('Search memory notes'))
+      projectSelect.setAttribute('aria-label', t('Filter notes by project'))
+      newBtn.replaceChildren(svgIcon('plus', 14), t('New note'))
+      updateProjectOptions()
+      renderList()
+      if (mode === 'read') renderDetail()
     },
   }
 }
