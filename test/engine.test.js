@@ -132,7 +132,7 @@ test('question noticed across stores, waits then resumes, handoff completed on a
   const id = create({ handoffId: h.id, rules: ['Second'] })
   e.tick()
   assert.equal(handoffs.get(h.id).status, 'accepted')
-  assert.match(jobs.calls[0].prompt, /Verbatim  spacing\nSecond\nTask/)
+  assert.match(jobs.calls[0].prompt, /1. Verbatim  spacing\n2. Second\nTask/)
   const q = new QuestionStore(home).create({ taskId: id, vendor: 'claude', cwd, text: 'Which?' })
   jobs.finish()
   assert.equal(get(id).status, 'asking')

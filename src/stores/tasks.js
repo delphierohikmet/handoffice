@@ -49,7 +49,10 @@ function template(input, user, previous) {
   const data = { isolate: true, autoApprove: false, retries: 1, priority: 0, reviewer: null, ...previous, ...input }
   const { vendor, reviewer, retries, priority } = data
   const fallback = strings(data.fallback)
-  check([vendor, ...fallback, ...(reviewer === null ? [] : [reviewer])].every((v) => vendors.includes(v)), 'Invalid vendor')
+  check(
+    [vendor, ...fallback, ...(reviewer === null ? [] : [reviewer])].every((v) => vendors.includes(v)),
+    'Invalid vendor',
+  )
   check([0, 1, 2, 3].includes(retries) && [-1, 0, 1].includes(priority), 'Invalid retries or priority')
   return {
     title: required(data.title),
@@ -90,7 +93,11 @@ export class TaskStore extends Records {
     super(home, 'tasks', 't')
   }
   decode(doc) {
-    check(['thread', 'runs', 'after', 'warnings', 'fallback', 'rules', 'protect'].every((k) => Array.isArray(doc[k])), 'Damaged task', 409)
+    check(
+      ['thread', 'runs', 'after', 'warnings', 'fallback', 'rules', 'protect'].every((k) => Array.isArray(doc[k])),
+      'Damaged task',
+      409,
+    )
     required(doc.title)
     required(doc.prompt)
     folder(doc.cwd)

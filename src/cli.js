@@ -229,7 +229,15 @@ export async function main(argv) {
   if (cmd === 'add') return addTask(rest, opts, home)
   const { handoffs, memory, tasks, questions } = await stores(home)
   if (cmd === 'mcp')
-    return (await import('./mcp.js')).runMcp({ handoffs, memory, tasks, questions, client: opts.client, input: process.stdin, output: process.stdout })
+    return (await import('./mcp.js')).runMcp({
+      handoffs,
+      memory,
+      tasks,
+      questions,
+      client: opts.client,
+      input: process.stdin,
+      output: process.stdout,
+    })
   if (cmd === 'tasks') {
     const all = tasks.list()
     if (!all.length) return console.log('No tasks yet.')

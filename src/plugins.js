@@ -56,7 +56,9 @@ export class Plugins {
   adapters = []
   runners = {}
 
-  constructor(home, { settings }) {
+  /** `onRunners` hears about every change, because the job list keeps its own runners. */
+  constructor(home, { settings, onRunners = () => {} }) {
+    this.onRunners = onRunners
     this.root = path.join(home, 'plugins')
     this.settings = settings
   }
@@ -122,6 +124,7 @@ export class Plugins {
     this.active.delete(name)
     for (const adapter of slot.adapters) if (this.adapters.includes(adapter)) this.adapters.splice(this.adapters.indexOf(adapter), 1)
     for (const id of Object.keys(slot.runners)) if (this.runners[id] === slot.runners[id]) delete this.runners[id]
+    this.onRunners(this.runners)
   }
 
   async load() {
@@ -206,6 +209,7 @@ export class Plugins {
       for (const id of Object.keys(slot.runners)) check(!(id in this.runners), 'Duplicate runner')
       this.adapters.push(...slot.adapters)
       Object.assign(this.runners, slot.runners)
+      this.onRunners(this.runners)
     } catch (error) {
       fail(error)
     }

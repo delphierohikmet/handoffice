@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { networkInterfaces, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
+import { labels, vendors } from './errors.js'
 import { atomic } from './stores/files.js'
 
 export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
@@ -76,6 +77,24 @@ export async function stores(home) {
   }
 }
 
+/** Finds the project behind an agent that works in a task's separate copy. */
+function taskFolder(home, tasks) {
+  const root = join(home, 'worktrees')
+  const cache = new Map()
+  return (cwd) => {
+    const id = /^t_[a-z0-9]{10}/.exec(relative(root, cwd))?.[0]
+    if (!id) return null
+    if (!cache.has(id))
+      try {
+        const { project, cwd } = tasks.get(id)
+        cache.set(id, { project, cwd, taskId: id })
+      } catch {
+        return null
+      }
+    return cache.get(id)
+  }
+}
+
 /** Opens an office and returns its address and a way to close it. The CLI and the desktop app both start here. */
 export async function startOffice({ home, port = PORT, lan = false, demo = false, tls } = {}) {
   if (demo) home = mkdtempSync(join(tmpdir(), 'handoffice-demo-'))
@@ -108,7 +127,25 @@ export async function startOffice({ home, port = PORT, lan = false, demo = false
     const settings = new SettingsStore(home)
     const jobs = new Jobs(home, { handoffs: s.handoffs, mcp: mcpCommand(home) })
     undo.push(() => jobs.close())
-    const plugins = new Plugins(home, { settings })
+    const added = new Set()
+    const plugins = new Plugins(home, {
+      settings,
+      onRunners(runners) {
+        for (const id of added) {
+          if (runners[id]) continue
+          added.delete(id)
+          delete jobs.runners[id]
+          vendors.splice(vendors.indexOf(id), 1)
+        }
+        for (const [id, runner] of Object.entries(runners)) {
+          if (vendors.includes(id)) continue // a plugin cannot replace a built-in agent
+          added.add(id)
+          jobs.runners[id] = runner
+          labels[id] = runner.label
+          vendors.push(id)
+        }
+      },
+    })
     undo.push(() => plugins.close())
     let office, engine
     if (demo) {
@@ -117,14 +154,13 @@ export async function startOffice({ home, port = PORT, lan = false, demo = false
       office.seed(s.handoffs, s.memory)
       engine = new DemoEngine(s)
     } else {
-      const extra = await plugins.load()
-      Object.assign(jobs.runners, extra.runners)
+      await plugins.load()
       const [{ Office }, { ADAPTERS }, { Engine }] = await Promise.all([
         import('./office.js'),
         import('./adapters/index.js'),
         import('./engine.js'),
       ])
-      office = new Office({ adapters: [...ADAPTERS, ...extra.adapters] })
+      office = new Office({ adapters: ADAPTERS, extra: plugins.adapters, locate: taskFolder(home, s.tasks) })
       engine = new Engine({ home, ...s, jobs, settings: () => settings.get() })
     }
     const token = pairingToken(home)

@@ -105,7 +105,7 @@ export function snapshot(task) {
   const dir = verify(task)
   git(dir, ['add', '-A'])
   if (git(dir, ['diff-index', '--cached', '--raw', 'HEAD', '--'])) {
-    git(dir, [...identity(dir), 'commit', '-m', 'Snapshot ' + task.id])
+    git(dir, [...identity(dir), 'commit', '-m', task.title, '-m', 'Handoffice task ' + task.id])
   }
   return head(dir)
 }
@@ -231,7 +231,7 @@ export function merge(task) {
   check(!task.snapshotCommit || task.snapshotCommit === tip, 'Task commit changed after review.', 409)
   check(!git(task.worktree, ['status', '--porcelain']), 'Task files changed after review.', 409)
   check(tip && git(task.cwd, ['merge-base', task.base.commit, tip]).trim() === task.base.commit, 'Task history changed.', 409)
-  return apply(task, 'merge', ['--no-ff', '--no-overwrite-ignore', '-m', message(task), tip], task.base.commit, tip)
+  return apply(task, 'merge', ['--no-ff', '--no-overwrite-ignore', '-m', task.title, '-m', message(task), tip], task.base.commit, tip)
 }
 
 export function undo(task) {

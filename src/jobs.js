@@ -69,6 +69,7 @@ export class Jobs extends EventEmitter {
     this.handoffs = handoffs
     this.resolveCommand = resolveCommand ?? ((vendor) => command(this.runners[vendor].command))
     this.running = new Map()
+    this.known = new Map()
     this.jobs = new Map()
     this.dir = join(home, 'jobs')
     mkdirSync(this.dir, { recursive: true })
@@ -122,7 +123,13 @@ export class Jobs extends EventEmitter {
     }
   }
   runnable(v) {
-    return typeof v === 'string' && Object.hasOwn(this.runners, v) && !!this.resolveCommand(v)
+    if (typeof v !== 'string' || !Object.hasOwn(this.runners, v)) return false
+    // The office asks for every agent on every update; walking PATH each time is slow on Windows.
+    const known = this.known.get(v)
+    if (known?.until > performance.now()) return known.ok
+    const ok = !!this.resolveCommand(v)
+    this.known.set(v, { ok, until: performance.now() + 10000 })
+    return ok
   }
   end(j) {
     this.running.delete(j.id)

@@ -46,9 +46,12 @@ export function replay(range, agents, handoffs) {
 }
 
 export class Office {
-  constructor({ adapters = ADAPTERS, isAlive = alive, folders = [] } = {}) {
+  /** `locate(cwd)` says which task owns a separate copy, so its agent sits with the real project. */
+  constructor({ locate = () => null, extra = [], adapters = ADAPTERS, isAlive = alive, folders = [] } = {}) {
     this.adapters = adapters
     this.isAlive = isAlive
+    this.locate = locate
+    this.extra = extra // plugins come and go while the office is open
     this.paths = new Set()
     this.known = folders
   }
@@ -57,15 +60,18 @@ export class Office {
     const paths = new Set([...this.paths, ...this.known.map((f) => f.path || f)])
     const records = []
     // Project-local histories need the folders discovered by the other adapters.
-    for (const adapter of [...this.adapters].sort((a, b) => Number(a.vendor === 'aider') - Number(b.vendor === 'aider'))) {
+    for (const adapter of [...this.adapters, ...this.extra].sort((a, b) => Number(a.vendor === 'aider') - Number(b.vendor === 'aider'))) {
       try {
         const found = adapter.scan(
           since,
           [...paths].map((path) => ({ path, name: base(path) })),
         )
         for (const a of found) {
-          if (a?.cwd) paths.add(a.cwd)
-          if (a) records.push(a)
+          if (!a) continue
+          const owner = a.cwd && this.locate(a.cwd)
+          if (owner) records.push({ ...a, ...owner })
+          else records.push(a)
+          if (a.cwd) paths.add(owner?.cwd ?? a.cwd)
         }
       } catch {
         // An unavailable adapter should not hide the other agents.

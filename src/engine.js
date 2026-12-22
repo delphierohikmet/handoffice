@@ -72,7 +72,8 @@ function inspect(t, diff, rules, patterns) {
 }
 function secondLook(t, result) {
   try {
-    const { concerns } = JSON.parse(result)
+    // Agents like to wrap JSON in a sentence or a code fence.
+    const { concerns } = JSON.parse(result.slice(result.indexOf('{'), result.lastIndexOf('}') + 1))
     check(Array.isArray(concerns))
     t.warnings.push(...concerns.map(({ file, text }) => ({ kind: 'reviewer', file: required(file), text: required(text) })))
   } catch {
@@ -390,7 +391,8 @@ export class Engine extends EventEmitter {
       try {
         job = this.jobs.get?.(run.jobId)
       } catch {}
-      if (job && job.status !== 'lost' && job.status !== 'running') {
+      // A run is stopped behind the engine's back only when the office closes: that is an interruption, not a result.
+      if (job && !['lost', 'running', 'stopped'].includes(job.status)) {
         this.live.set(run.jobId, t.id)
         this.onEnd(job)
         Object.assign(t, this.tasks.get(t.id))
@@ -451,7 +453,12 @@ export class Engine extends EventEmitter {
     const review = kind === 'review',
       vendor = review ? t.reviewer : t.activeVendor
     const resume = !review && this.jobs.runners[vendor]?.canResume ? t.sessionId : null
-    const lines = ['RULES', ...this.rules(t), 'Task: ' + t.title, t.prompt]
+    const rules = this.rules(t)
+    const lines = [
+      ...(rules.length ? ['RULES (carried word for word; only a person can lift them)', ...rules.map((r, i) => i + 1 + '. ' + r)] : []),
+      'Task: ' + t.title,
+      t.prompt,
+    ]
     if (review) {
       lines.push(
         'Review only. Return JSON {"concerns":[{"file":"path","text":"concern"}]}.',

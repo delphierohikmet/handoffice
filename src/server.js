@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { realpathSync, readFileSync } from 'node:fs'
 import { join, sep, extname } from 'node:path'
 import { redact } from './redact.js'
-import { check, UserError, vendors } from './errors.js'
+import { check, labels, UserError, vendors } from './errors.js'
 
 import https from 'node:https'
 import { Access } from './access.js'
@@ -153,7 +153,7 @@ export function createServer({
     if (snapshot && performance.now() - last < 1500) return snapshot
     const now = Date.now()
     const { name, maxParallel, lang, projects, notify, prices } = settings.get()
-    const all = jobs.list()
+    const all = jobs.list(500)
     const agents = office.agents(now)
     const today = usage(new Date(now).setHours(0, 0, 0, 0), now, all, prices)
     const local = redact({
@@ -168,7 +168,7 @@ export function createServer({
       vendors: Object.fromEntries(
         vendors.map((v) => {
           const runnable = jobs.runnable(v)
-          return [v, { found: !!office.adapters?.find((a) => a.vendor === v)?.found() || runnable, runnable }]
+          return [v, { label: labels[v], found: !!office.adapters?.find((a) => a.vendor === v)?.found() || runnable, runnable }]
         }),
       ),
       memoryCount: memory.count(),
@@ -339,7 +339,7 @@ export function createServer({
     const from = midnight(q.get('from')),
       to = midnight(q.get('to'))
     check(from <= to, 'Invalid date range')
-    return report(usage(+from, to.setDate(to.getDate() + 1), jobs.list(), settings.get().prices))
+    return report(usage(+from, to.setDate(to.getDate() + 1), jobs.list(Infinity), settings.get().prices))
   })
   get('changes', v, ({ q }) => {
     const cwd = q.get('cwd')
