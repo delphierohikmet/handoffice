@@ -85,12 +85,12 @@ mod tests {
         assert_eq!(resolve_lang(Some("tr")), Lang::Tr);
         assert_eq!(resolve_lang(Some("tr-TR")), Lang::Tr);
         assert_eq!(resolve_lang(Some("en")), Lang::En);
-        assert_eq!(t(Lang::Tr, "Needs you"), "Sizi bekliyor");
+        assert_eq!(t(Lang::Tr, "Needs you"), "Seni bekliyor");
         assert_eq!(t(Lang::En, "Needs you"), "Needs you");
         assert_eq!(t(Lang::Tr, "Untranslated key"), "Untranslated key");
         assert_eq!(
             t_fmt(Lang::Tr, "Needs you: {n}", &[("n", "4")]),
-            "Sizi bekliyor: 4"
+            "Seni bekliyor: 4"
         );
     }
 }

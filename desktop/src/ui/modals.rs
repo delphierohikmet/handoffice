@@ -352,8 +352,8 @@ fn submit_new_task(prompt: String, folder: &str, vendor: &str, queue: bool, cx: 
 fn render_stop_modal(
     theme: Theme,
     lang: Lang,
-    text: &str,
-    confirm: &str,
+    text: &'static str,
+    confirm: &'static str,
     on_confirm: fn(&mut gpui::App),
 ) -> AnyElement {
     div()
